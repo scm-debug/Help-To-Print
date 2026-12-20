@@ -12,6 +12,11 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Roboto+Condensed:wght@600;700&display=swap" rel="stylesheet" />
   <!-- JsBarcode CDN for Code128 rendering -->
   <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+  <!-- jsPDF CDN for exact 50mm × 25mm / 25mm × 50mm PDF export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <!-- Firebase Auth SDK (compat v10 for single-file non-module compatibility) -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 
   <!-- Dynamic @page size rule updated by JS for Roll 90° Rotation -->
   <style id="dynamicPageStyle">@page { size: 50mm 25mm; margin: 0; }</style>
@@ -535,15 +540,128 @@
           Print HTML
         </button>
         <button
+          id="btnLockApp"
+          type="button"
+          class="px-3 py-2 text-xs font-medium rounded-lg border border-neutral-700 bg-neutral-900 text-neutral-100 hover:bg-neutral-800 hover:border-neutral-500 transition cursor-pointer"
+          title="Sign out of your account"
+        >
+          Sign In
+        </button>
+        <span
+          id="authUserBadge"
+          class="hidden text-[11px] font-medium text-neutral-300 bg-neutral-900 border border-neutral-700 rounded-lg px-2.5 py-2 max-w-[180px] truncate"
+          title="Signed-in user"
+        ></span>
+        <button
           id="btnPrint"
           type="button"
-          class="px-4 py-2 text-xs font-bold rounded-lg bg-white text-black hover:bg-neutral-200 shadow-sm transition cursor-pointer flex items-center gap-1.5"
+          class="px-4 py-2 text-xs font-bold rounded-lg bg-white text-black hover:bg-neutral-200 transition shadow-sm cursor-pointer disabled:opacity-60 disabled:cursor-wait"
+          title="Export exact-size PDF file (50mm × 25mm)"
         >
-          <span>Print Labels</span>
+          Print Labels (PDF)
         </button>
       </div>
     </div>
   </header>
+
+  <!-- Real Authentication Login Modal (Firebase Email/Password) -->
+  <div
+    id="pinGateModal"
+    class="no-print fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-sm p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="pinGateTitle"
+  >
+    <div class="w-full max-w-sm rounded-2xl bg-white border border-neutral-300 shadow-2xl overflow-hidden">
+      <div class="px-5 pt-5 pb-3 border-b border-neutral-200">
+        <h2 id="pinGateTitle" class="text-sm font-extrabold text-black">Help to Print — Team Sign In</h2>
+        <p id="pinGateDesc" class="text-xs text-neutral-500 mt-0.5">
+          Sign in with your authorized email and password to access label printing.
+        </p>
+      </div>
+
+      <div id="authConfigBanner" class="hidden mx-5 mt-3 rounded-lg bg-neutral-100 border border-neutral-300 px-3 py-2 text-[11px] text-neutral-800">
+        Firebase config is not set yet. Paste your project config into <code class="font-mono-code text-black">FIREBASE_CONFIG</code> inside <code class="font-mono-code text-black">index.html</code> and enable Email/Password auth.
+      </div>
+
+      <form id="pinGateForm" class="px-5 py-4 space-y-3" novalidate>
+        <div>
+          <label for="authEmailInput" class="block text-[11px] font-semibold text-neutral-800 mb-1">
+            Email Address
+          </label>
+          <input
+            id="authEmailInput"
+            type="email"
+            autocomplete="email"
+            placeholder="name@frut.shop"
+            required
+            class="w-full rounded-lg border border-neutral-300 px-3 py-2 text-xs text-black focus:outline-none focus:ring-2 focus:ring-black"
+          />
+        </div>
+
+        <div id="authPasswordWrap">
+          <label for="pinInput" class="block text-[11px] font-semibold text-neutral-800 mb-1">
+            Password
+          </label>
+          <input
+            id="pinInput"
+            type="password"
+            autocomplete="current-password"
+            placeholder="Enter password"
+            required
+            class="w-full rounded-lg border border-neutral-300 px-3 py-2 text-xs text-black focus:outline-none focus:ring-2 focus:ring-black"
+          />
+        </div>
+
+        <div id="pinChangeFields" class="hidden space-y-2.5 pt-1 border-t border-neutral-200">
+          <div>
+            <label for="newPinInput" class="block text-[11px] font-semibold text-neutral-800 mb-1">
+              Confirm Password (for Sign Up)
+            </label>
+            <input
+              id="newPinInput"
+              type="password"
+              autocomplete="new-password"
+              placeholder="Re-enter password"
+              class="w-full rounded-lg border border-neutral-300 px-3 py-2 text-xs text-black focus:outline-none focus:ring-2 focus:ring-black"
+            />
+          </div>
+        </div>
+
+        <p id="pinGateError" class="hidden text-[11px] font-semibold text-white bg-black rounded-lg px-3 py-2"></p>
+
+        <div class="flex items-center justify-between gap-2 pt-1">
+          <div class="flex items-center gap-3">
+            <button
+              id="btnToggleChangePin"
+              type="button"
+              class="text-[11px] font-semibold text-neutral-600 hover:text-black underline cursor-pointer"
+            >
+              Create Account
+            </button>
+            <button
+              id="btnResetPassword"
+              type="button"
+              class="text-[11px] font-semibold text-neutral-500 hover:text-black underline cursor-pointer"
+            >
+              Reset Password
+            </button>
+          </div>
+          <button
+            id="btnSubmitPin"
+            type="submit"
+            class="px-4 py-2 rounded-xl bg-black text-white text-xs font-bold hover:bg-neutral-800 transition cursor-pointer"
+          >
+            Sign In
+          </button>
+        </div>
+      </form>
+
+      <div class="px-5 py-2.5 bg-neutral-50 border-t border-neutral-200 text-[10px] text-neutral-500">
+        Authenticated via Firebase Authentication. Disable public sign-ups in Firebase Console if only admins should invite staff.
+      </div>
+    </div>
+  </div>
 
   <!-- Toast / Status Banner -->
   <div
@@ -825,7 +943,7 @@
   <!-- Dedicated Print Container (only visible during window.print()) -->
   <div id="printMount" class="print-only-container hidden"></div>
 
-  <!-- Print Options / Fallback Modal (auto-opens if an embedded preview blocks window.print()) -->
+  <!-- Print Options / Fallback Modal -->
   <div
     id="printModal"
     class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4"
@@ -838,7 +956,7 @@
         <div>
           <h2 id="printModalTitle" class="text-sm font-bold text-black">Help to Print — 50mm × 25mm</h2>
           <p id="printModalDesc" class="text-xs text-neutral-500 mt-0.5">
-            If the native print dialog was blocked by this preview pane, use any option below to print cleanly.
+            Download an exact-size PDF or use any HTML option below to print cleanly.
           </p>
         </div>
         <button
@@ -857,12 +975,19 @@
         </div>
 
         <div class="grid grid-cols-1 gap-2">
+          <button
+            id="btnModalDownloadPdf"
+            type="button"
+            class="w-full py-2.5 px-4 rounded-xl bg-black text-white text-xs font-bold hover:bg-neutral-800 transition cursor-pointer disabled:opacity-60 disabled:cursor-wait"
+          >
+            Export Exact PDF (50mm × 25mm)
+          </button>
           <a
             id="btnModalOpenTab"
             href="#"
             target="_blank"
             rel="noopener"
-            class="w-full py-2.5 px-4 rounded-xl bg-black text-white text-xs font-bold hover:bg-neutral-800 transition text-center block cursor-pointer"
+            class="w-full py-2.5 px-4 rounded-xl border border-neutral-300 bg-white text-black text-xs font-semibold hover:bg-neutral-100 transition text-center block cursor-pointer"
           >
             Open Print Sheet in New Tab
           </a>
@@ -894,7 +1019,7 @@
         <p id="printModalFeedback" class="hidden text-[11px] font-medium rounded-lg px-3 py-2 border"></p>
 
         <p class="text-[11px] text-neutral-500 leading-relaxed">
-          Tip: Open the downloaded HTML file directly in Chrome/Edge (or the new tab) and print with Paper <strong class="text-black">50mm × 25mm</strong>, Scale <strong class="text-black">100%</strong>, and Margins <strong class="text-black">None</strong>.
+          Tip: Print your exported PDF or HTML file with Paper <strong class="text-black">50mm × 25mm</strong>, Scale <strong class="text-black">100%</strong>, and Margins <strong class="text-black">None</strong>.
         </p>
       </div>
 
@@ -917,10 +1042,18 @@
       // Storage key for persistent browser state
       const STORAGE_KEY = 'barcode_50x25_state_v1';
 
+      // Firebase Web App config (Authentication -> Email/Password enabled)
+      const FIREBASE_CONFIG = {
+        apiKey: 'AIzaSyC2k2KWGqUG_q0fAq7z4MDo44rpYnYHvh8',
+        authDomain: 'help-to-print.firebaseapp.com',
+        projectId: 'help-to-print',
+        appId: '1:350843218407:web:116759b2ac369c44e4f542'
+      };
+
       // Standardized Net Wt dropdown options requested across all 3 categories
       const NET_WT_OPTIONS = ['1 KG', '500 GM', '350 GM', '400 GM', '200 GM', '10 KG', '20 KG'];
 
-      // Preview cap to keep DOM snappy for huge print runs (print output itself is never capped)
+      // Preview cap to keep DOM snappy for huge print runs (PDF/print output is never capped)
       const MAX_SCREEN_PREVIEW_LABELS = 120;
       // Maximum number of saved print jobs kept in browser history
       const MAX_HISTORY_ENTRIES = 50;
@@ -931,13 +1064,13 @@
           label: 'Empire Barcodes',
           subtitle: 'Single 50mm × 25mm label · 7-line thermal text block',
           fields: [
-            { key: 'itemName', label: 'Item Name', placeholder: 'FRUT FROZEN GRATED COCONUT' },
+            { key: 'itemName', label: 'Item Name', placeholder: 'FRUT FROZEN GRATED COCONUT', span2: true },
             { key: 'batchNo', label: 'Batch No', placeholder: '0310GRTCNT26' },
             { key: 'pkdDt', label: 'Pkd Dt', placeholder: '03.10.2026' },
             { key: 'bestBefore', label: 'Best Before', placeholder: '02.04.2028' },
             { key: 'netWt', label: 'Net Wt', options: NET_WT_OPTIONS, defaultValue: '1 KG' },
             { key: 'fssai', label: 'FSSAI', placeholder: '11223344001088', defaultValue: '11223344001088', readOnly: true },
-            { key: 'companyName', label: 'Company Name', placeholder: 'SUMUKHAM ENTERPRISE LLP', defaultValue: 'SUMUKHAM ENTERPRISE LLP', readOnly: true }
+            { key: 'companyName', label: 'Company Name', placeholder: 'SUMUKHAM ENTERPRISE LLP', defaultValue: 'SUMUKHAM ENTERPRISE LLP', readOnly: true, span2: true }
           ]
         },
         small: {
@@ -956,7 +1089,7 @@
           label: 'Printed Barcodes',
           subtitle: 'Single 50mm × 25mm label · 5 fields + Code128 barcode',
           fields: [
-            { key: 'itemName', label: 'Item Name', placeholder: 'Classic Masala Oats' },
+            { key: 'itemName', label: 'Item Name', placeholder: 'Classic Masala Oats', span2: true },
             { key: 'batchNo', label: 'Batch No', placeholder: 'PR-904' },
             { key: 'pkgDt', label: 'Pkg Dt', placeholder: '20/12/2026' },
             { key: 'netWt', label: 'Net Wt', options: NET_WT_OPTIONS, defaultValue: '500 GM' },
@@ -982,29 +1115,81 @@
       let lastStandalonePrintHtml = '';
       let lastPrintFilename = 'help-to-print-50x25.html';
       let lastPrintRotateRoll = false;
-      let pendingPrintTimer = null;
+      let lastPdfBlobUrl = null;
+      let prevPdfBlobUrl = null;
+      let isExportingPdf = false;
+      let authMode = 'signin'; // 'signin' | 'signup'
+      let firebaseAuth = null;
+      let currentUser = null;
 
-      /**
-       * Generates a short unique ID for queue items and history records.
-       */
+      /* =====================================================================
+       * Core Utility Functions
+       * ===================================================================== */
+
       function uid() {
-        return Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+        return 'id_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
       }
 
-      /**
-       * Returns default state pre-populated with realistic samples matching the uploaded photos.
-       */
+      function escapeHtml(value) {
+        return String(value == null ? '' : value)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function sanitizeCode128(value) {
+        const cleaned = String(value == null ? '' : value)
+          .replace(/[^\x20-\x7E]/g, '')
+          .trim();
+        return cleaned || 'FRUT001';
+      }
+
+      function formatMrpDisplay(value) {
+        const clean = String(value == null ? '' : value).trim();
+        if (!clean) return '-';
+        if (/^(₹|rs\.?)/i.test(clean)) return clean;
+        return `Rs. ${clean}`;
+      }
+
+      function cloneItems(items) {
+        if (!Array.isArray(items)) return [];
+        return items.map((item) => ({ ...item }));
+      }
+
+      function formatDateTimeShort(iso) {
+        if (!iso) return '';
+        try {
+          const d = new Date(iso);
+          if (Number.isNaN(d.getTime())) return String(iso);
+          return d.toLocaleString('en-IN', {
+            day: '2-digit',
+            month: 'short',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit'
+          });
+        } catch (err) {
+          return String(iso);
+        }
+      }
+
+      /* =====================================================================
+       * State Persistence (localStorage)
+       * ===================================================================== */
+
       function getDefaultState() {
         return {
           activeCategory: 'empire',
           activeTab: 'empire',
           showCropBorder: true,
           rotateRoll: false,
+          previewZoom: 1.5,
           showSmallExpDt: false,
           showSmallMicroBarcode: false,
           smallOrientation: 'cw',
           showEmpireBarcode: false,
-          previewZoom: 1.5,
           items: {
             empire: [
               {
@@ -1036,12 +1221,12 @@
             printed: [
               {
                 id: uid(),
-                itemName: 'Classic Masala Oats',
-                batchNo: 'PR-904',
-                pkgDt: '20/12/2026',
+                itemName: 'FRUT FROZEN MIXED BERRIES',
+                batchNo: '2012MXBRYS26',
+                pkgDt: '20.12.2026',
                 netWt: '500 GM',
                 companyName: 'Empire Traders',
-                barcode: 'PR-904-500G',
+                barcode: '2012MXBRYS26',
                 copies: 1
               }
             ]
@@ -1050,9 +1235,6 @@
         };
       }
 
-      /**
-       * Loads state from localStorage safely with schema guards.
-       */
       function loadState() {
         const defaults = getDefaultState();
         try {
@@ -1061,169 +1243,57 @@
           const parsed = JSON.parse(raw);
           if (!parsed || typeof parsed !== 'object') return defaults;
 
-          const validCats = ['empire', 'small', 'printed'];
-          const validTabs = ['empire', 'small', 'printed', 'history'];
-          const loadedItems = { empire: [], small: [], printed: [] };
-
-          validCats.forEach((cat) => {
-            const list = parsed.items && Array.isArray(parsed.items[cat]) ? parsed.items[cat] : defaults.items[cat];
-            const schema = CATEGORY_SCHEMAS[cat];
-            loadedItems[cat] = list.map((entry) => {
-              const normalized = {
-                ...entry,
-                id: entry.id || uid(),
-                copies: Math.max(1, Math.min(500, parseInt(entry.copies, 10) || 1))
-              };
-              schema.fields.forEach((f) => {
-                if (f.readOnly) {
-                  normalized[f.key] = f.defaultValue || normalized[f.key] || '';
-                }
-              });
-              return normalized;
-            });
-          });
-
-          const loadedHistory = Array.isArray(parsed.history)
-            ? parsed.history
-                .filter((h) => h && typeof h === 'object' && validCats.includes(h.category) && Array.isArray(h.items))
-                .slice(0, MAX_HISTORY_ENTRIES)
-                .map((h) => ({
-                  id: h.id || uid(),
-                  printedAt: h.printedAt || new Date().toISOString(),
-                  lastPrintedAt: h.lastPrintedAt || h.printedAt || new Date().toISOString(),
-                  reprintCount: Math.max(0, parseInt(h.reprintCount, 10) || 0),
-                  category: h.category,
-                  totalLabels: Math.max(0, parseInt(h.totalLabels, 10) || 0),
-                  items: h.items,
-                  settings: h.settings && typeof h.settings === 'object' ? h.settings : {}
-                }))
-            : [];
-
-          const activeCat = validCats.includes(parsed.activeCategory) ? parsed.activeCategory : defaults.activeCategory;
-          const activeTab = validTabs.includes(parsed.activeTab) ? parsed.activeTab : activeCat;
+          const activeCat = CATEGORY_SCHEMAS[parsed.activeCategory] ? parsed.activeCategory : 'empire';
+          const activeTab = (parsed.activeTab === 'history' || CATEGORY_SCHEMAS[parsed.activeTab])
+            ? parsed.activeTab
+            : activeCat;
 
           return {
             activeCategory: activeCat,
-            activeTab: activeTab,
-            showCropBorder: typeof parsed.showCropBorder === 'boolean' ? parsed.showCropBorder : defaults.showCropBorder,
-            rotateRoll: typeof parsed.rotateRoll === 'boolean' ? parsed.rotateRoll : defaults.rotateRoll,
-            showSmallExpDt: typeof parsed.showSmallExpDt === 'boolean' ? parsed.showSmallExpDt : defaults.showSmallExpDt,
-            showSmallMicroBarcode: typeof parsed.showSmallMicroBarcode === 'boolean' ? parsed.showSmallMicroBarcode : defaults.showSmallMicroBarcode,
-            smallOrientation: ['cw', 'ccw', 'none'].includes(parsed.smallOrientation) ? parsed.smallOrientation : defaults.smallOrientation,
-            showEmpireBarcode: typeof parsed.showEmpireBarcode === 'boolean' ? parsed.showEmpireBarcode : defaults.showEmpireBarcode,
-            previewZoom: [1, 1.5, 2].includes(Number(parsed.previewZoom)) ? Number(parsed.previewZoom) : defaults.previewZoom,
-            items: loadedItems,
-            history: loadedHistory
+            activeTab,
+            showCropBorder: typeof parsed.showCropBorder === 'boolean' ? parsed.showCropBorder : true,
+            rotateRoll: typeof parsed.rotateRoll === 'boolean' ? parsed.rotateRoll : false,
+            previewZoom: [1, 1.5, 2].includes(Number(parsed.previewZoom)) ? Number(parsed.previewZoom) : 1.5,
+            showSmallExpDt: typeof parsed.showSmallExpDt === 'boolean' ? parsed.showSmallExpDt : false,
+            showSmallMicroBarcode: typeof parsed.showSmallMicroBarcode === 'boolean' ? parsed.showSmallMicroBarcode : false,
+            smallOrientation: ['cw', 'ccw', 'none'].includes(parsed.smallOrientation) ? parsed.smallOrientation : 'cw',
+            showEmpireBarcode: typeof parsed.showEmpireBarcode === 'boolean' ? parsed.showEmpireBarcode : false,
+            items: {
+              empire: Array.isArray(parsed.items && parsed.items.empire) ? parsed.items.empire : defaults.items.empire,
+              small: Array.isArray(parsed.items && parsed.items.small) ? parsed.items.small : defaults.items.small,
+              printed: Array.isArray(parsed.items && parsed.items.printed) ? parsed.items.printed : defaults.items.printed
+            },
+            history: Array.isArray(parsed.history) ? parsed.history.slice(0, MAX_HISTORY_ENTRIES) : []
           };
         } catch (err) {
-          console.warn('Could not load saved state; using defaults.', err);
+          console.warn('Could not load saved state, using defaults:', err);
           return defaults;
         }
       }
 
-      /**
-       * Persists state to localStorage safely.
-       */
+      const state = loadState();
+
       function saveState() {
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         } catch (err) {
-          console.warn('Could not save state to localStorage.', err);
+          console.warn('Could not persist state:', err);
         }
       }
 
-      let state = loadState();
+      /* =====================================================================
+       * Toast, Print Page Rule & Settings Helpers
+       * ===================================================================== */
 
-      /**
-       * Deep clones an item array so history snapshots remain immutable.
-       */
-      function cloneItems(items) {
-        try {
-          return JSON.parse(JSON.stringify(Array.isArray(items) ? items : []));
-        } catch (err) {
-          return [];
-        }
-      }
-
-      /**
-       * Captures the current label rendering & print orientation settings.
-       */
-      function getCurrentSettingsSnapshot() {
-        return {
-          showCropBorder: !!state.showCropBorder,
-          rotateRoll: !!state.rotateRoll,
-          showSmallExpDt: !!state.showSmallExpDt,
-          showSmallMicroBarcode: !!state.showSmallMicroBarcode,
-          smallOrientation: state.smallOrientation || 'cw',
-          showEmpireBarcode: !!state.showEmpireBarcode
-        };
-      }
-
-      /**
-       * Escapes HTML special characters to prevent XSS or broken markup in labels.
-       */
-      function escapeHtml(str) {
-        return String(str == null ? '' : str)
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;')
-          .replace(/'/g, '&#39;');
-      }
-
-      /**
-       * Formats MRP values to match the sample style "Rs. 375/-".
-       */
-      function formatMrpDisplay(raw) {
-        const cleaned = String(raw == null ? '' : raw).trim();
-        if (!cleaned) return 'Rs. -';
-        const stripped = cleaned
-          .replace(/^(rs\.?|inr|₹)\s*/i, '')
-          .replace(/\/-\s*$/, '')
-          .trim();
-        return stripped ? `Rs. ${stripped}/-` : 'Rs. -';
-      }
-
-      /**
-       * Formats an ISO timestamp for readable display in the History tab.
-       */
-      function formatHistoryTimestamp(iso) {
-        try {
-          const dt = new Date(iso);
-          if (Number.isNaN(dt.getTime())) return String(iso || '');
-          return dt.toLocaleString(undefined, {
-            day: '2-digit',
-            month: 'short',
-            year: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit'
-          });
-        } catch (err) {
-          return String(iso || '');
-        }
-      }
-
-      /**
-       * Shows a non-blocking status toast message (never uses alert()).
-       */
       function showToast(message, isError) {
         const banner = document.getElementById('toastBanner');
         const msgEl = document.getElementById('toastMessage');
         if (!banner || !msgEl) return;
 
         msgEl.textContent = message;
-        banner.classList.remove(
-          'hidden',
-          'bg-white',
-          'text-black',
-          'border-neutral-300',
-          'bg-black',
-          'text-white',
-          'border-2',
-          'border-white'
-        );
+        banner.classList.remove('hidden', 'bg-white', 'text-black', 'border-neutral-300', 'bg-black', 'text-white', 'border-neutral-700');
         if (isError) {
-          banner.classList.add('bg-black', 'text-white', 'border-2', 'border-white');
+          banner.classList.add('bg-black', 'text-white', 'border-neutral-700');
         } else {
           banner.classList.add('bg-white', 'text-black', 'border-neutral-300');
         }
@@ -1231,296 +1301,293 @@
         if (toastTimer) clearTimeout(toastTimer);
         toastTimer = setTimeout(() => {
           banner.classList.add('hidden');
-          toastTimer = null;
-        }, 3200);
+        }, 3600);
       }
 
-      /**
-       * Resets the two-click Clear Category confirmation button.
-       */
-      function disarmClearButton() {
-        clearArmed = false;
-        if (clearArmTimer) {
-          clearTimeout(clearArmTimer);
-          clearArmTimer = null;
-        }
-        const btn = document.getElementById('btnClearCategory');
-        if (btn) {
-          btn.textContent = 'Clear Category';
-          btn.classList.remove('bg-black', 'text-white', 'hover:bg-neutral-800');
-          btn.classList.add('text-neutral-600', 'hover:text-black', 'hover:bg-neutral-100');
-        }
-      }
-
-      /**
-       * Resets the two-click Clear History confirmation button.
-       */
-      function disarmClearHistoryButton() {
-        clearHistoryArmed = false;
-        if (clearHistoryArmTimer) {
-          clearTimeout(clearHistoryArmTimer);
-          clearHistoryArmTimer = null;
-        }
-        const btn = document.getElementById('btnClearHistory');
-        if (btn) {
-          btn.textContent = 'Clear History';
-          btn.classList.remove('bg-black', 'text-white', 'hover:bg-neutral-800');
-          btn.classList.add('text-neutral-600', 'hover:text-black', 'hover:bg-neutral-100');
-        }
-      }
-
-      /**
-       * Applies the active zoom level to the live 50mm x 25mm label preview.
-       */
-      function applyPreviewZoom() {
-        const zoom = [1, 1.5, 2].includes(Number(state.previewZoom)) ? Number(state.previewZoom) : 1.5;
-        const wrap = document.getElementById('livePreviewZoomWrap');
-        const container = document.getElementById('livePreviewContainer');
-        if (wrap) {
-          wrap.style.transform = `scale(${zoom})`;
-        }
-        if (container) {
-          // Ensure enough vertical breathing room when zoomed to 1.5x or 2x
-          const minH = zoom >= 2 ? 235 : zoom >= 1.5 ? 190 : 150;
-          container.style.minHeight = `${minH}px`;
-        }
-        document.querySelectorAll('.zoom-btn').forEach((btn) => {
-          const z = Number(btn.getAttribute('data-zoom'));
-          if (z === zoom) {
-            btn.className = 'zoom-btn px-2 py-0.5 text-[11px] font-semibold rounded-md border border-black bg-black text-white cursor-pointer';
-          } else {
-            btn.className = 'zoom-btn px-2 py-0.5 text-[11px] font-semibold rounded-md border border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-100 cursor-pointer';
-          }
-        });
-      }
-
-      /**
-       * Updates the dynamic @page rule and body class for Roll 90° Rotation.
-       */
       function updateDynamicPageRule(rotateRoll) {
         const styleEl = document.getElementById('dynamicPageStyle');
-        const rotate = !!rotateRoll;
+        const rotated = !!rotateRoll;
         if (styleEl) {
-          styleEl.textContent = rotate
+          styleEl.textContent = rotated
             ? '@page { size: 25mm 50mm; margin: 0; }'
             : '@page { size: 50mm 25mm; margin: 0; }';
         }
-        document.body.classList.toggle('rotate-roll', rotate);
+        document.body.classList.toggle('rotate-roll', rotated);
       }
 
-      /**
-       * Parses a date string in common Indian/ISO formats into DD, MM, YY parts.
-       */
-      function parseDateParts(rawDate) {
-        const s = String(rawDate || '').trim();
+      function getCurrentSettingsSnapshot() {
+        return {
+          showSmallExpDt: !!state.showSmallExpDt,
+          showSmallMicroBarcode: !!state.showSmallMicroBarcode,
+          smallOrientation: ['cw', 'ccw', 'none'].includes(state.smallOrientation) ? state.smallOrientation : 'cw',
+          showEmpireBarcode: !!state.showEmpireBarcode,
+          rotateRoll: !!state.rotateRoll
+        };
+      }
+
+      /* =====================================================================
+       * Smart Batch No Auto-Suggestion (DDMM + ABBR + YY)
+       * ===================================================================== */
+
+      function parseDateParts(raw) {
+        const s = String(raw || '').trim();
         if (!s) return null;
 
-        // YYYY-MM-DD / YYYY.MM.DD / YYYY/MM/DD
-        let m = s.match(/^(\d{4})[./\-\s](\d{1,2})[./\-\s](\d{1,2})$/);
+        // DD.MM.YYYY / DD/MM/YY / DD-MM-YYYY
+        let m = s.match(/^(\d{1,2})[./\-](\d{1,2})[./\-](\d{2,4})$/);
         if (m) {
-          return {
-            dd: m[3].padStart(2, '0'),
-            mm: m[2].padStart(2, '0'),
-            yy: m[1].slice(-2)
-          };
+          const dd = m[1].padStart(2, '0');
+          const mm = m[2].padStart(2, '0');
+          const yy = m[3].slice(-2).padStart(2, '0');
+          return { dd, mm, yy };
         }
 
-        // DD.MM.YYYY / DD/MM/YY / DD-MM-YYYY
-        m = s.match(/^(\d{1,2})[./\-\s](\d{1,2})[./\-\s](\d{2,4})$/);
+        // YYYY-MM-DD
+        m = s.match(/^(\d{4})[./\-](\d{1,2})[./\-](\d{1,2})$/);
         if (m) {
-          return {
-            dd: m[1].padStart(2, '0'),
-            mm: m[2].padStart(2, '0'),
-            yy: m[3].length === 4 ? m[3].slice(-2) : m[3].padStart(2, '0')
-          };
+          const yy = m[1].slice(-2);
+          const mm = m[2].padStart(2, '0');
+          const dd = m[3].padStart(2, '0');
+          return { dd, mm, yy };
         }
 
         return null;
       }
 
-      /**
-       * Abbreviates an item name into a crisp uppercase consonant code (e.g. "GRTCNT").
-       */
-      function abbreviateItemName(itemName) {
-        const words = String(itemName || '')
+      function abbreviateProductName(itemName) {
+        const cleanWords = String(itemName || '')
           .toUpperCase()
           .replace(/[^A-Z0-9\s]/g, ' ')
           .split(/\s+/)
           .filter(Boolean);
+        if (cleanWords.length === 0) return '';
 
-        if (words.length === 0) return '';
+        let meaningful = cleanWords.filter((w) => !BATCH_STOP_WORDS.has(w));
+        if (meaningful.length === 0) meaningful = cleanWords;
 
-        const filtered = words.filter((w) => !BATCH_STOP_WORDS.has(w));
-        const active = filtered.length > 0 ? filtered : words;
-
-        const stripVowels = (word, maxLen) => {
-          const first = word.charAt(0);
-          const rest = word.slice(1).replace(/[AEIOU]/g, '');
-          const compact = (first + rest).replace(/[^A-Z0-9]/g, '');
-          if (compact.length >= maxLen) return compact.slice(0, maxLen);
-          // Pad from original word if consonants are shorter than needed
-          const fallback = word.replace(/[AEIOU]/g, '');
-          return (fallback.length >= maxLen ? fallback : word).slice(0, maxLen);
+        const compress = (word, maxLen) => {
+          const noVowels = word.replace(/[AEIOU]/g, '').replace(/(.)\1+/g, '$1');
+          const base = noVowels.length >= 2 ? noVowels : word;
+          return base.slice(0, maxLen);
         };
 
-        if (active.length === 1) {
-          return stripVowels(active[0], 6);
+        if (meaningful.length === 1) {
+          return compress(meaningful[0], 6);
         }
-        if (active.length === 2) {
-          return (stripVowels(active[0], 3) + stripVowels(active[1], 3)).slice(0, 6);
-        }
-        return active
-          .slice(0, 3)
-          .map((w) => stripVowels(w, 2))
-          .join('')
-          .slice(0, 6);
+
+        const first = compress(meaningful[0], 3);
+        const second = compress(meaningful[1], 3);
+        return (first + second).slice(0, 6);
       }
 
-      /**
-       * Computes a smart Batch No suggestion matching sample format DDMM + ABBR + YY.
-       */
-      function computeBatchNoSuggestion(cat, itemName, dateStr) {
-        if (cat !== 'empire' && cat !== 'printed') return '';
-        const parts = parseDateParts(dateStr);
-        const abbr = abbreviateItemName(itemName);
-        if (!parts || !abbr) return '';
-        return `${parts.dd}${parts.mm}${abbr}${parts.yy}`;
+      function computeSuggestedBatchNo(itemName, dateStr) {
+        const dateParts = parseDateParts(dateStr);
+        const abbr = abbreviateProductName(itemName);
+        if (!dateParts || !abbr) return '';
+        return `${dateParts.dd}${dateParts.mm}${abbr}${dateParts.yy}`;
       }
 
-      /**
-       * Updates the Batch No field or displays a clickable suggestion chip.
-       */
-      function updateBatchSuggestionUI(forceApply) {
+      function updateBatchSuggestionUI(applyIfAuto) {
         const cat = state.activeCategory;
-        if (cat !== 'empire' && cat !== 'printed') return;
+        if (cat === 'small') return;
 
-        const itemEl = document.getElementById('f_itemName');
+        const itemInput = document.getElementById('field_itemName');
         const dateKey = cat === 'empire' ? 'pkdDt' : 'pkgDt';
-        const dateEl = document.getElementById(`f_${dateKey}`);
-        const batchEl = document.getElementById('f_batchNo');
-        const barEl = document.getElementById('batchSuggestionBar');
+        const dateInput = document.getElementById(`field_${dateKey}`);
+        const batchInput = document.getElementById('field_batchNo');
+        const chipMount = document.getElementById('batchSuggestionChip');
+        if (!itemInput || !dateInput || !batchInput) return;
 
-        if (!itemEl || !dateEl || !batchEl || !barEl) return;
+        const suggested = computeSuggestedBatchNo(itemInput.value, dateInput.value);
+        lastSuggestedBatchNo = suggested;
 
-        const suggestion = computeBatchNoSuggestion(cat, itemEl.value, dateEl.value);
-        if (!suggestion) {
-          barEl.classList.add('hidden');
-          barEl.innerHTML = '';
-          lastSuggestedBatchNo = '';
+        if (applyIfAuto && suggested && !batchNoManuallyEdited) {
+          batchInput.value = suggested;
+        }
+
+        if (!chipMount) return;
+        if (suggested && batchInput.value.trim().toUpperCase() !== suggested.toUpperCase()) {
+          chipMount.innerHTML = '';
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'mt-1 inline-flex items-center gap-1 rounded-md border border-neutral-300 bg-neutral-100 px-2 py-0.5 text-[10px] font-semibold text-neutral-800 hover:bg-black hover:text-white transition cursor-pointer';
+          btn.textContent = `Use suggestion: ${suggested}`;
+          btn.addEventListener('click', () => {
+            batchInput.value = suggested;
+            batchNoManuallyEdited = false;
+            updateBatchSuggestionUI(false);
+            renderLivePreview();
+          });
+          chipMount.appendChild(btn);
+        } else {
+          chipMount.innerHTML = '';
+        }
+      }
+
+      /* =====================================================================
+       * Firebase Authentication Gate
+       * ===================================================================== */
+
+      function isFirebaseConfigured() {
+        return Boolean(
+          FIREBASE_CONFIG &&
+          FIREBASE_CONFIG.apiKey &&
+          FIREBASE_CONFIG.authDomain &&
+          FIREBASE_CONFIG.projectId
+        );
+      }
+
+      function initFirebaseAuth() {
+        const banner = document.getElementById('authConfigBanner');
+        if (!isFirebaseConfigured() || !window.firebase) {
+          if (banner) banner.classList.remove('hidden');
+          return false;
+        }
+        if (banner) banner.classList.add('hidden');
+
+        try {
+          if (!firebase.apps.length) {
+            firebase.initializeApp(FIREBASE_CONFIG);
+          }
+          firebaseAuth = firebase.auth();
+          firebaseAuth.onAuthStateChanged((user) => {
+            currentUser = user || null;
+            updateHeaderAuthBadge();
+            if (currentUser) {
+              hidePinGate();
+            } else {
+              showPinGate(false);
+            }
+          });
+          return true;
+        } catch (err) {
+          console.error('Firebase Auth init failed:', err);
+          setPinError('Firebase Auth initialization failed. Check FIREBASE_CONFIG.');
+          return false;
+        }
+      }
+
+      function updateHeaderAuthBadge() {
+        const badge = document.getElementById('authUserBadge');
+        const btnLock = document.getElementById('btnLockApp');
+        if (!badge || !btnLock) return;
+        if (currentUser && currentUser.email) {
+          badge.textContent = currentUser.email;
+          badge.title = currentUser.email;
+          badge.classList.remove('hidden');
+          btnLock.textContent = 'Sign Out';
+        } else {
+          badge.textContent = '';
+          badge.classList.add('hidden');
+          btnLock.textContent = 'Sign In';
+        }
+      }
+
+      function setPinError(msg) {
+        const el = document.getElementById('pinGateError');
+        if (!el) return;
+        if (!msg) {
+          el.classList.add('hidden');
+          el.textContent = '';
           return;
         }
+        el.textContent = msg;
+        el.classList.remove('hidden');
+      }
 
-        const currentVal = batchEl.value.trim();
-        const shouldAutoFill = forceApply || !batchNoManuallyEdited || !currentVal || currentVal === lastSuggestedBatchNo;
+      function setPinChangeMode(mode) {
+        authMode = mode === 'signup' ? 'signup' : 'signin';
+        const isSignup = authMode === 'signup';
+        const fields = document.getElementById('pinChangeFields');
+        const toggleBtn = document.getElementById('btnToggleChangePin');
+        const submitBtn = document.getElementById('btnSubmitPin');
+        const titleEl = document.getElementById('pinGateTitle');
+        if (fields) fields.classList.toggle('hidden', !isSignup);
+        if (toggleBtn) toggleBtn.textContent = isSignup ? 'Back to Sign In' : 'Create Account';
+        if (submitBtn) submitBtn.textContent = isSignup ? 'Create Account' : 'Sign In';
+        if (titleEl) titleEl.textContent = isSignup ? 'Help to Print — Create Account' : 'Help to Print — Team Sign In';
+        setPinError('');
+      }
 
-        if (shouldAutoFill) {
-          batchEl.value = suggestion;
-          lastSuggestedBatchNo = suggestion;
-          if (forceApply) batchNoManuallyEdited = false;
-          barEl.classList.remove('hidden');
-          barEl.innerHTML = `
-            <span class="inline-flex items-center gap-1 text-[10px] font-medium text-neutral-800 bg-neutral-100 border border-neutral-300 px-1.5 py-0.5 rounded">
-              Suggested: <strong class="font-mono-code text-black">${escapeHtml(suggestion)}</strong>
-            </span>
-          `;
-          renderLivePreview();
-        } else if (currentVal === suggestion) {
-          lastSuggestedBatchNo = suggestion;
-          barEl.classList.remove('hidden');
-          barEl.innerHTML = `
-            <span class="inline-flex items-center gap-1 text-[10px] font-medium text-neutral-800 bg-neutral-100 border border-neutral-300 px-1.5 py-0.5 rounded">
-              Matches suggestion: <strong class="font-mono-code text-black">${escapeHtml(suggestion)}</strong>
-            </span>
-          `;
-        } else {
-          lastSuggestedBatchNo = suggestion;
-          barEl.classList.remove('hidden');
-          barEl.innerHTML = `
-            <button
-              type="button"
-              id="btnApplyBatchSuggestion"
-              class="inline-flex items-center gap-1 text-[10px] font-semibold text-white bg-black hover:bg-neutral-800 border border-black px-1.5 py-0.5 rounded transition cursor-pointer"
-            >
-              Suggestion: <span class="font-mono-code">${escapeHtml(suggestion)}</span> · Apply
-            </button>
-          `;
-          const applyBtn = document.getElementById('btnApplyBatchSuggestion');
-          if (applyBtn) {
-            applyBtn.addEventListener('click', () => {
-              updateBatchSuggestionUI(true);
-            });
-          }
+      function showPinGate(resetFields) {
+        const modal = document.getElementById('pinGateModal');
+        const emailInput = document.getElementById('authEmailInput');
+        const pinInput = document.getElementById('pinInput');
+        if (resetFields) {
+          if (pinInput) pinInput.value = '';
+          const n = document.getElementById('newPinInput');
+          if (n) n.value = '';
+          setPinChangeMode('signin');
         }
+        setPinError('');
+        if (modal) {
+          modal.classList.remove('hidden');
+          modal.classList.add('flex');
+        }
+        setTimeout(() => {
+          if (emailInput) emailInput.focus();
+        }, 40);
       }
 
-      /**
-       * Sanitizes a string for Code128 ASCII encoding (printable ASCII 32..126).
-       */
-      function sanitizeCode128(val) {
-        const cleaned = String(val || '')
-          .replace(/[^\x20-\x7E]/g, '')
-          .trim();
-        return cleaned || '000000';
+      function hidePinGate() {
+        const modal = document.getElementById('pinGateModal');
+        if (modal) {
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+        }
+        setPinError('');
       }
 
-      /**
-       * Renders JsBarcode SVGs inside a container, falling back to CSS bars if unavailable.
-       */
+      /* =====================================================================
+       * HTML Label Builders & Code128 SVG Renderer
+       * ===================================================================== */
+
       function renderBarcodesInContainer(container) {
         if (!container) return;
-        const nodes = container.querySelectorAll('.js-barcode-target');
-        const hasJsBarcode = typeof window.JsBarcode === 'function';
+        const nodes = container.querySelectorAll('[data-barcode-value]');
+        nodes.forEach((node) => {
+          const val = sanitizeCode128(node.getAttribute('data-barcode-value'));
+          const variant = node.getAttribute('data-barcode-variant') || 'printed';
+          const heightPx = variant === 'small' ? 16 : (variant === 'empire' ? 22 : 34);
+          const barWidth = variant === 'small' ? 1.1 : (variant === 'empire' ? 1.25 : 1.45);
 
-        nodes.forEach((svgEl) => {
-          const rawVal = svgEl.getAttribute('data-value') || '';
-          const barHeight = parseFloat(svgEl.getAttribute('data-height')) || 28;
-          const barWidth = parseFloat(svgEl.getAttribute('data-width')) || 1.25;
-          const safeVal = sanitizeCode128(rawVal);
-
-          if (hasJsBarcode) {
+          if (typeof window.JsBarcode === 'function') {
             try {
-              window.JsBarcode(svgEl, safeVal, {
+              const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+              window.JsBarcode(svg, val, {
                 format: 'CODE128',
                 width: barWidth,
-                height: barHeight,
+                height: heightPx,
                 displayValue: false,
                 margin: 0,
                 background: '#ffffff',
                 lineColor: '#000000'
               });
+              node.innerHTML = '';
+              node.appendChild(svg);
               return;
             } catch (err) {
-              console.warn('JsBarcode render fallback for value:', safeVal, err);
+              console.warn('JsBarcode render fallback:', err);
             }
           }
-
-          // Fallback CSS bar pattern
-          const fallback = document.createElement('div');
-          fallback.className = 'fallback-bars';
-          fallback.setAttribute('aria-label', `Barcode ${safeVal}`);
-          if (svgEl.parentNode) {
-            svgEl.parentNode.replaceChild(fallback, svgEl);
-          }
+          node.innerHTML = '<div class="fallback-bars" aria-hidden="true"></div>';
         });
       }
 
-      /**
-       * Builds HTML for one Empire Barcode 50mm x 25mm label.
-       */
       function buildEmpireLabelHtml(item, opts) {
-        const borderCls = opts && opts.showCropBorder ? ' label-preview-border' : '';
-        const showBc = !!(opts && opts.showEmpireBarcode);
-        const compactCls = showBc ? ' empire-compact' : '';
+        const o = opts || {};
+        const showBc = !!o.showEmpireBarcode;
+        const borderClass = o.showCropBorder ? 'label-preview-border' : '';
         const bcVal = sanitizeCode128(item.barcode || item.batchNo || item.itemName || 'EMPIRE');
 
-        const barcodeBlock = showBc
-          ? `<div class="empire-barcode-wrap"><svg class="js-barcode-target" data-value="${escapeHtml(bcVal)}" data-height="20" data-width="1.15"></svg></div>`
+        const barcodeHtml = showBc
+          ? `<div class="empire-barcode-wrap" data-barcode-variant="empire" data-barcode-value="${escapeHtml(bcVal)}"></div>`
           : '';
 
         return `
-          <div class="label-50x25${borderCls}">
+          <div class="label-50x25 ${borderClass}">
             <div class="label-50x25-inner">
-              <div class="empire-label-inner${compactCls}">
+              <div class="empire-label-inner ${showBc ? 'empire-compact' : ''}">
                 <div class="empire-line empire-line-title">${escapeHtml(item.itemName || 'ITEM NAME')}</div>
                 <div class="empire-line empire-line-meta">B.NO:${escapeHtml(item.batchNo || '-')}</div>
                 <div class="empire-line empire-line-meta">PKD.DT: ${escapeHtml(item.pkdDt || '-')}</div>
@@ -1528,90 +1595,72 @@
                 <div class="empire-line empire-line-meta">NETT.WT: ${escapeHtml(item.netWt || '-')}</div>
                 <div class="empire-line empire-line-meta">FSSAI: ${escapeHtml(item.fssai || '11223344001088')}</div>
                 <div class="empire-line empire-line-company">${escapeHtml(item.companyName || 'SUMUKHAM ENTERPRISE LLP')}</div>
-                ${barcodeBlock}
+                ${barcodeHtml}
               </div>
             </div>
           </div>
         `;
       }
 
-      /**
-       * Builds HTML for one slot inside a 3-in-1 Small Barcode label.
-       */
-      function buildSmallSlotHtml(item, slotIdx, opts) {
-        const orientation = (opts && ['cw', 'ccw', 'none'].includes(opts.smallOrientation))
-          ? opts.smallOrientation
-          : 'cw';
-        const showBorder = !!(opts && opts.showCropBorder);
-        const dividerCls = (showBorder && slotIdx < 2) ? ' small-slot-divider' : '';
-        const rotCls = `small-slot-rot-${orientation}`;
+      function buildSmallSlotHtml(item, slotIndex, opts) {
+        const o = opts || {};
+        const orient = ['cw', 'ccw', 'none'].includes(o.smallOrientation) ? o.smallOrientation : 'cw';
+        const showDivider = slotIndex < 2 && o.showCropBorder;
+        const slotClasses = `small-slot small-slot-rot-${orient} ${showDivider ? 'small-slot-divider' : ''}`;
 
         if (!item) {
           return `
-            <div class="small-slot${dividerCls} ${rotCls}">
+            <div class="${slotClasses}">
               <div class="small-slot-content">
-                <span class="small-slot-empty-text">Empty Slot</span>
+                <span class="small-slot-empty-text">Empty</span>
               </div>
             </div>
           `;
         }
 
-        const showExp = !!(opts && opts.showSmallExpDt);
-        const showMicroBc = !!(opts && opts.showSmallMicroBarcode);
-        const denseCls = (showExp || showMicroBc) ? ' small-slot-dense' : '';
+        const showExp = !!o.showSmallExpDt;
+        const showMicroBc = !!o.showSmallMicroBarcode;
+        const denseClass = (showExp || showMicroBc) ? 'small-slot-dense' : '';
         const bcVal = sanitizeCode128(item.barcode || item.batchNo || 'SMALL');
 
-        const expLine = showExp
-          ? `<div class="small-slot-line">EXP.Dt: ${escapeHtml(item.expDate || '-')}</div>`
-          : '';
-        const microBcLine = showMicroBc
-          ? `<div class="small-micro-barcode"><svg class="js-barcode-target" data-value="${escapeHtml(bcVal)}" data-height="14" data-width="0.85"></svg></div>`
-          : '';
-
         return `
-          <div class="small-slot${dividerCls} ${rotCls}">
-            <div class="small-slot-content${denseCls}">
+          <div class="${slotClasses}">
+            <div class="small-slot-content ${denseClass}">
               <div class="small-slot-line">B.No:${escapeHtml(item.batchNo || '-')}</div>
               <div class="small-slot-line">MFG.Dt: ${escapeHtml(item.pkgDt || '-')}</div>
-              ${expLine}
+              ${showExp ? `<div class="small-slot-line">EXP.Dt: ${escapeHtml(item.expDate || '-')}</div>` : ''}
               <div class="small-slot-line">Nett.Wt: ${escapeHtml(item.netWt || '-')}</div>
               <div class="small-slot-line">MRP: ${escapeHtml(formatMrpDisplay(item.mrp))}</div>
               <div class="small-slot-line small-slot-web">${escapeHtml(item.website || 'www.frut.shop')}</div>
-              ${microBcLine}
+              ${showMicroBc ? `<div class="small-micro-barcode" data-barcode-variant="small" data-barcode-value="${escapeHtml(bcVal)}"></div>` : ''}
             </div>
           </div>
         `;
       }
 
-      /**
-       * Builds HTML for one 3-in-1 Small Barcode 50mm x 25mm label.
-       */
-      function buildSmallLabelHtml(slotTriple, opts) {
-        const borderCls = opts && opts.showCropBorder ? ' label-preview-border' : '';
-        const s0 = buildSmallSlotHtml(slotTriple[0] || null, 0, opts);
-        const s1 = buildSmallSlotHtml(slotTriple[1] || null, 1, opts);
-        const s2 = buildSmallSlotHtml(slotTriple[2] || null, 2, opts);
-
+      function buildSmallLabelHtml(slotItems, opts) {
+        const o = opts || {};
+        const borderClass = o.showCropBorder ? 'label-preview-border' : '';
         return `
-          <div class="label-50x25${borderCls}">
+          <div class="label-50x25 ${borderClass}">
             <div class="label-50x25-inner">
               <div class="small-label-grid">
-                ${s0}${s1}${s2}
+                ${buildSmallSlotHtml(slotItems[0] || null, 0, o)}
+                ${buildSmallSlotHtml(slotItems[1] || null, 1, o)}
+                ${buildSmallSlotHtml(slotItems[2] || null, 2, o)}
               </div>
             </div>
           </div>
         `;
       }
 
-      /**
-       * Builds HTML for one Printed Barcode 50mm x 25mm label.
-       */
       function buildPrintedLabelHtml(item, opts) {
-        const borderCls = opts && opts.showCropBorder ? ' label-preview-border' : '';
+        const o = opts || {};
+        const borderClass = o.showCropBorder ? 'label-preview-border' : '';
         const bcVal = sanitizeCode128(item.barcode || item.batchNo || item.itemName || 'PRINTED');
 
         return `
-          <div class="label-50x25${borderCls}">
+          <div class="label-50x25 ${borderClass}">
             <div class="label-50x25-inner">
               <div class="printed-label-inner">
                 <div class="printed-title">${escapeHtml(item.itemName || 'ITEM NAME')}</div>
@@ -1621,7 +1670,7 @@
                   <span>Nett.Wt: ${escapeHtml(item.netWt || '-')}</span>
                 </div>
                 <div class="printed-barcode-wrap">
-                  <svg class="js-barcode-target" data-value="${escapeHtml(bcVal)}" data-height="34" data-width="1.35"></svg>
+                  <div class="w-full flex justify-center items-center" data-barcode-variant="printed" data-barcode-value="${escapeHtml(bcVal)}"></div>
                   <div class="printed-barcode-text">${escapeHtml(bcVal)}</div>
                 </div>
                 <div class="printed-company">${escapeHtml(item.companyName || 'EMPIRE TRADERS')}</div>
@@ -1631,14 +1680,10 @@
         `;
       }
 
-      /**
-       * Expands a category item queue into an array of final 50mm x 25mm label HTML strings.
-       */
       function expandItemsToLabels(cat, items, opts) {
         const list = Array.isArray(items) ? items : [];
-        if (list.length === 0) return [];
-
         const labels = [];
+
         if (cat === 'small') {
           const slots = [];
           list.forEach((item) => {
@@ -1653,324 +1698,312 @@
         } else if (cat === 'empire') {
           list.forEach((item) => {
             const qty = Math.max(1, Math.min(500, parseInt(item.copies, 10) || 1));
-            const html = buildEmpireLabelHtml(item, opts);
             for (let i = 0; i < qty; i += 1) {
-              labels.push(html);
+              labels.push(buildEmpireLabelHtml(item, opts));
             }
           });
         } else {
           list.forEach((item) => {
             const qty = Math.max(1, Math.min(500, parseInt(item.copies, 10) || 1));
-            const html = buildPrintedLabelHtml(item, opts);
             for (let i = 0; i < qty; i += 1) {
-              labels.push(html);
+              labels.push(buildPrintedLabelHtml(item, opts));
             }
           });
         }
         return labels;
       }
 
-      /**
-       * Highlights the active category/history tab button.
-       */
-      function renderCategoryTabs() {
-        document.querySelectorAll('.cat-tab').forEach((btn) => {
-          const tab = btn.getAttribute('data-category');
-          const active = tab === state.activeTab;
-          btn.setAttribute('aria-selected', active ? 'true' : 'false');
-          if (active) {
-            btn.className = 'cat-tab px-2 py-2.5 rounded-xl text-xs font-semibold transition cursor-pointer text-center bg-black text-white shadow-sm';
+      /* =====================================================================
+       * Workspace UI Renderers
+       * ===================================================================== */
+
+      function applyPreviewZoom() {
+        const z = state.previewZoom || 1.5;
+        const wrap = document.getElementById('livePreviewZoomWrap');
+        const container = document.getElementById('livePreviewContainer');
+        if (wrap) {
+          wrap.style.transform = `scale(${z})`;
+        }
+        if (container) {
+          container.style.minHeight = `${Math.round(125 + (z - 1) * 95)}px`;
+        }
+        document.querySelectorAll('.zoom-btn').forEach((btn) => {
+          const bz = Number(btn.getAttribute('data-zoom'));
+          btn.classList.remove('bg-black', 'text-white', 'border-black', 'bg-white', 'text-neutral-700', 'border-neutral-300', 'hover:bg-neutral-100');
+          if (bz === z) {
+            btn.classList.add('bg-black', 'text-white', 'border-black');
           } else {
-            btn.className = 'cat-tab px-2 py-2.5 rounded-xl text-xs font-semibold transition cursor-pointer text-center bg-neutral-100 text-neutral-600 hover:bg-neutral-200 hover:text-black';
+            btn.classList.add('bg-white', 'text-neutral-700', 'border-neutral-300', 'hover:bg-neutral-100');
           }
         });
       }
 
-      /**
-       * Toggles visibility between editor/queue cards and the History panel.
-       */
-      function updateCategoryPanels() {
+      function renderTabs() {
         const isHistory = state.activeTab === 'history';
+        const cat = state.activeCategory;
+
+        document.querySelectorAll('.cat-tab').forEach((btn) => {
+          const tab = btn.getAttribute('data-category');
+          const active = tab === state.activeTab;
+          btn.setAttribute('aria-selected', active ? 'true' : 'false');
+          btn.classList.remove('bg-black', 'text-white', 'shadow-sm', 'bg-neutral-100', 'text-neutral-700', 'hover:bg-neutral-200');
+          if (active) {
+            btn.classList.add('bg-black', 'text-white', 'shadow-sm');
+          } else {
+            btn.classList.add('bg-neutral-100', 'text-neutral-700', 'hover:bg-neutral-200');
+          }
+        });
+
         document.getElementById('editorCard').classList.toggle('hidden', isHistory);
         document.getElementById('queueCard').classList.toggle('hidden', isHistory);
         document.getElementById('historyPanel').classList.toggle('hidden', !isHistory);
 
-        const smallOpts = document.getElementById('smallBarcodeOptions');
-        const empireOpts = document.getElementById('empireBarcodeOptions');
-        const autoPackBtn = document.getElementById('btnAutoPackSmall');
-        if (!isHistory) {
-          smallOpts.classList.toggle('hidden', state.activeCategory !== 'small');
-          empireOpts.classList.toggle('hidden', state.activeCategory !== 'empire');
-          autoPackBtn.classList.toggle('hidden', state.activeCategory !== 'small');
-        }
-      }
+        document.getElementById('smallBarcodeOptions').classList.toggle('hidden', isHistory || cat !== 'small');
+        document.getElementById('btnAutoPackSmall').classList.toggle('hidden', isHistory || cat !== 'small');
+        document.getElementById('empireBarcodeOptions').classList.toggle('hidden', isHistory || cat !== 'empire');
 
-      /**
-       * Syncs header/control checkbox & select values to match state.
-       */
-      function syncControlInputs() {
+        // Sync option controls with state
         document.getElementById('toggleCropBorder').checked = !!state.showCropBorder;
         document.getElementById('toggleRotateRoll').checked = !!state.rotateRoll;
         document.getElementById('toggleSmallExpDt').checked = !!state.showSmallExpDt;
         document.getElementById('toggleSmallMicroBarcode').checked = !!state.showSmallMicroBarcode;
         document.getElementById('selectSmallOrientation').value = state.smallOrientation || 'cw';
         document.getElementById('toggleEmpireBarcode').checked = !!state.showEmpireBarcode;
-        updateDynamicPageRule(state.rotateRoll);
-        applyPreviewZoom();
       }
 
-      /**
-       * Renders dynamic fields inside the form for the active category.
-       */
-      function renderForm(itemToEdit) {
+      function renderForm(editingItem) {
         const cat = state.activeCategory;
         const schema = CATEGORY_SCHEMAS[cat];
-        const isEdit = Boolean(itemToEdit && itemToEdit.id);
+        const isEditing = Boolean(editingItem && editingItem.id);
 
-        document.getElementById('formTitle').textContent = isEdit
+        document.getElementById('formTitle').textContent = isEditing
           ? `Edit ${schema.label.replace(' Barcodes', '')} Entry`
           : `Add ${schema.label.replace(' Barcodes', '')} Entry`;
         document.getElementById('formSubtitle').textContent = schema.subtitle;
-        document.getElementById('editingId').value = isEdit ? itemToEdit.id : '';
-        document.getElementById('btnSaveItem').textContent = isEdit ? 'Update Entry' : 'Add to Queue';
+        document.getElementById('btnSaveItem').textContent = isEditing ? 'Update Entry' : 'Add to Queue';
+        document.getElementById('editingId').value = isEditing ? editingItem.id : '';
 
-        const fieldsWrap = document.getElementById('dynamicFields');
-        let html = '';
+        const mount = document.getElementById('dynamicFields');
+        mount.innerHTML = '';
 
-        schema.fields.forEach((field) => {
-          const fieldId = `f_${field.key}`;
-          const colSpanClass = (field.key === 'itemName' || field.key === 'companyName' || field.key === 'website')
-            ? 'sm:col-span-2'
-            : '';
-
-          let val = '';
-          if (field.readOnly) {
-            val = field.defaultValue || (itemToEdit && itemToEdit[field.key]) || '';
-          } else if (itemToEdit && itemToEdit[field.key] != null) {
-            val = String(itemToEdit[field.key]);
-          } else if (field.defaultValue != null) {
-            val = String(field.defaultValue);
-          }
-
-          if (field.readOnly) {
-            html += `
-              <div class="${colSpanClass}">
-                <label for="${fieldId}" class="flex items-center justify-between text-[11px] font-semibold text-neutral-500 mb-1">
-                  <span>${escapeHtml(field.label)}</span>
-                  <span class="text-[9px] font-semibold uppercase tracking-wide text-neutral-500 bg-neutral-100 border border-neutral-300 px-1.5 py-0.5 rounded">Locked</span>
-                </label>
-                <input
-                  id="${fieldId}"
-                  type="text"
-                  value="${escapeHtml(val)}"
-                  readonly
-                  tabindex="-1"
-                  title="Fixed field (not editable)"
-                  class="dynamic-input w-full rounded-lg border border-neutral-200 bg-neutral-100 text-neutral-500 px-3 py-2 text-xs font-medium cursor-not-allowed select-none focus:outline-none"
-                />
-              </div>
-            `;
-          } else if (Array.isArray(field.options)) {
-            const opts = field.options.slice();
-            if (val && !opts.includes(val)) {
-              opts.push(val);
-            }
-            const optionsHtml = opts.map((opt) => {
-              const selected = opt === val ? 'selected' : '';
-              return `<option value="${escapeHtml(opt)}" ${selected}>${escapeHtml(opt)}</option>`;
-            }).join('');
-            html += `
-              <div class="${colSpanClass}">
-                <label for="${fieldId}" class="block text-[11px] font-semibold text-neutral-800 mb-1">${escapeHtml(field.label)}</label>
-                <select
-                  id="${fieldId}"
-                  class="dynamic-input w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs font-medium text-black focus:outline-none focus:ring-2 focus:ring-black cursor-pointer"
-                >
-                  ${optionsHtml}
-                </select>
-              </div>
-            `;
-          } else {
-            const suggestionSlot = (field.key === 'batchNo' && (cat === 'empire' || cat === 'printed'))
-              ? '<div id="batchSuggestionBar" class="mt-1 hidden"></div>'
-              : '';
-            html += `
-              <div class="${colSpanClass}">
-                <label for="${fieldId}" class="block text-[11px] font-semibold text-neutral-800 mb-1">${escapeHtml(field.label)}</label>
-                <input
-                  id="${fieldId}"
-                  type="text"
-                  value="${escapeHtml(val)}"
-                  placeholder="${escapeHtml(field.placeholder || '')}"
-                  class="dynamic-input w-full rounded-lg border border-neutral-300 px-3 py-2 text-xs text-black focus:outline-none focus:ring-2 focus:ring-black"
-                />
-                ${suggestionSlot}
-              </div>
-            `;
-          }
-        });
-
-        fieldsWrap.innerHTML = html;
-
-        document.getElementById('fieldBarcode').value = itemToEdit && itemToEdit.barcode ? itemToEdit.barcode : '';
-        document.getElementById('fieldCopies').value = itemToEdit && itemToEdit.copies
-          ? Math.max(1, parseInt(itemToEdit.copies, 10) || 1)
-          : (cat === 'small' ? 3 : 1);
-
-        // Reset batch suggestion tracking state
-        batchNoManuallyEdited = Boolean(isEdit && itemToEdit && itemToEdit.batchNo);
+        batchNoManuallyEdited = false;
         lastSuggestedBatchNo = '';
 
-        // Bind live input/change listeners on dynamic fields
-        fieldsWrap.querySelectorAll('.dynamic-input').forEach((el) => {
-          const eventName = el.tagName === 'SELECT' ? 'change' : 'input';
-          el.addEventListener(eventName, () => {
-            if (el.id === 'f_batchNo') {
-              const trimmed = el.value.trim();
-              batchNoManuallyEdited = trimmed.length > 0 && trimmed !== lastSuggestedBatchNo;
-              updateBatchSuggestionUI(false);
-            } else if (el.id === 'f_itemName' || el.id === 'f_pkdDt' || el.id === 'f_pkgDt') {
-              updateBatchSuggestionUI(false);
+        schema.fields.forEach((f) => {
+          const wrap = document.createElement('div');
+          if (f.span2) wrap.className = 'sm:col-span-2';
+
+          const labelRow = document.createElement('div');
+          labelRow.className = 'flex items-center justify-between gap-2 mb-1';
+
+          const labelEl = document.createElement('label');
+          labelEl.setAttribute('for', `field_${f.key}`);
+          labelEl.className = 'block text-[11px] font-semibold text-neutral-800';
+          labelEl.textContent = f.label;
+          labelRow.appendChild(labelEl);
+
+          if (f.readOnly) {
+            const badge = document.createElement('span');
+            badge.className = 'text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-neutral-200 text-neutral-600';
+            badge.textContent = 'LOCKED';
+            labelRow.appendChild(badge);
+          }
+
+          wrap.appendChild(labelRow);
+
+          const rawVal = isEditing
+            ? (editingItem[f.key] != null ? String(editingItem[f.key]) : (f.defaultValue || ''))
+            : (f.defaultValue || '');
+
+          if (Array.isArray(f.options)) {
+            const select = document.createElement('select');
+            select.id = `field_${f.key}`;
+            select.className = 'w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs font-semibold text-black focus:outline-none focus:ring-2 focus:ring-black cursor-pointer';
+
+            const optionsList = f.options.slice();
+            if (rawVal && !optionsList.includes(rawVal)) {
+              optionsList.unshift(rawVal);
             }
-            renderLivePreview();
-          });
+            optionsList.forEach((optVal) => {
+              const opt = document.createElement('option');
+              opt.value = optVal;
+              opt.textContent = optVal;
+              if (optVal === rawVal) opt.selected = true;
+              select.appendChild(opt);
+            });
+            select.addEventListener('change', renderLivePreview);
+            wrap.appendChild(select);
+          } else {
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.id = `field_${f.key}`;
+            input.value = f.readOnly ? (f.defaultValue || rawVal) : rawVal;
+            input.placeholder = f.placeholder || '';
+
+            if (f.readOnly) {
+              input.readOnly = true;
+              input.setAttribute('aria-readonly', 'true');
+              input.className = 'w-full rounded-lg border border-neutral-300 bg-neutral-100 px-3 py-2 text-xs font-semibold text-neutral-500 cursor-not-allowed focus:outline-none';
+            } else {
+              input.className = 'w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs text-black focus:outline-none focus:ring-2 focus:ring-black';
+              input.addEventListener('input', () => {
+                if (f.key === 'batchNo') {
+                  const val = input.value.trim();
+                  if (!val) {
+                    batchNoManuallyEdited = false;
+                  } else if (val.toUpperCase() !== lastSuggestedBatchNo.toUpperCase()) {
+                    batchNoManuallyEdited = true;
+                  }
+                  updateBatchSuggestionUI(false);
+                } else if (f.key === 'itemName' || f.key === 'pkdDt' || f.key === 'pkgDt') {
+                  updateBatchSuggestionUI(true);
+                }
+                renderLivePreview();
+              });
+            }
+            wrap.appendChild(input);
+
+            if (f.key === 'batchNo' && cat !== 'small') {
+              const chip = document.createElement('div');
+              chip.id = 'batchSuggestionChip';
+              wrap.appendChild(chip);
+            }
+          }
+
+          mount.appendChild(wrap);
         });
 
-        if (isEdit) {
+        // If editing an existing item with a custom batch no, preserve it
+        if (isEditing && cat !== 'small') {
+          const dateVal = editingItem[cat === 'empire' ? 'pkdDt' : 'pkgDt'] || '';
+          const suggested = computeSuggestedBatchNo(editingItem.itemName || '', dateVal);
+          lastSuggestedBatchNo = suggested;
+          if (editingItem.batchNo && suggested && editingItem.batchNo.trim().toUpperCase() !== suggested.toUpperCase()) {
+            batchNoManuallyEdited = true;
+          }
           updateBatchSuggestionUI(false);
         }
+
+        document.getElementById('fieldBarcode').value = isEditing ? (editingItem.barcode || '') : '';
+        document.getElementById('fieldCopies').value = isEditing ? (editingItem.copies || 1) : 1;
       }
 
-      /**
-       * Reads current values from the form into a plain item object.
-       */
       function readFormValues() {
         const cat = state.activeCategory;
         const schema = CATEGORY_SCHEMAS[cat];
         const obj = {
-          id: document.getElementById('editingId').value || '',
-          barcode: document.getElementById('fieldBarcode').value.trim(),
+          id: (document.getElementById('editingId').value || '').trim(),
+          barcode: (document.getElementById('fieldBarcode').value || '').trim(),
           copies: Math.max(1, Math.min(500, parseInt(document.getElementById('fieldCopies').value, 10) || 1))
         };
 
-        schema.fields.forEach((field) => {
-          if (field.readOnly) {
-            obj[field.key] = field.defaultValue || '';
+        schema.fields.forEach((f) => {
+          const el = document.getElementById(`field_${f.key}`);
+          if (f.readOnly) {
+            obj[f.key] = f.defaultValue || (el ? el.value.trim() : '');
           } else {
-            const el = document.getElementById(`f_${field.key}`);
-            obj[field.key] = el ? el.value.trim() : (field.defaultValue || '');
+            obj[f.key] = el ? el.value.trim() : (f.defaultValue || '');
           }
         });
 
         return obj;
       }
 
-      /**
-       * Renders the queue cards for the active category.
-       */
       function renderQueue() {
         const cat = state.activeCategory;
         const list = state.items[cat] || [];
-        const editingId = document.getElementById('editingId').value;
-
+        const editingId = (document.getElementById('editingId').value || '').trim();
         document.getElementById('queueCount').textContent = String(list.length);
 
-        const container = document.getElementById('queueList');
+        const mount = document.getElementById('queueList');
+        mount.innerHTML = '';
+
         if (list.length === 0) {
-          container.innerHTML = `
-            <div class="text-center py-8 px-4 rounded-xl border border-dashed border-neutral-300 text-xs text-neutral-500">
-              No items in ${escapeHtml(CATEGORY_SCHEMAS[cat].label)} queue yet.<br/>Fill out the form above and click <strong class="text-black">Add to Queue</strong>.
+          mount.innerHTML = `
+            <div class="rounded-xl border border-dashed border-neutral-300 bg-neutral-50 px-4 py-6 text-center text-xs text-neutral-500">
+              No entries in ${escapeHtml(CATEGORY_SCHEMAS[cat].label)} yet. Fill the form above and click <strong class="text-black">Add to Queue</strong>.
             </div>
           `;
           return;
         }
 
-        const smallSummary = (() => {
-          if (cat !== 'small') return '';
-          const totalSlots = list.reduce((sum, item) => sum + (Math.max(1, parseInt(item.copies, 10) || 1)), 0);
-          const fullLabels = Math.ceil(totalSlots / 3);
-          const emptySlots = (fullLabels * 3) - totalSlots;
-          return `
-            <div class="text-[11px] text-neutral-800 bg-neutral-100 border border-neutral-300 rounded-lg px-2.5 py-1.5 mb-1 flex items-center justify-between">
-              <span><strong class="text-black">${totalSlots}</strong> slot(s) → <strong class="text-black">${fullLabels}</strong> label(s)</span>
-              <span>${emptySlots === 0 ? 'Perfectly packed' : `${emptySlots} empty slot(s)`}</span>
-            </div>
-          `;
-        })();
-
-        const cards = list.map((item) => {
+        list.forEach((item) => {
+          const row = document.createElement('div');
           const isEditing = item.id === editingId;
-          const borderClass = isEditing
-            ? 'border-black bg-neutral-50 ring-1 ring-black'
-            : 'border-neutral-200 bg-white hover:border-neutral-400';
-          const title = cat === 'small'
-            ? `B.No: ${item.batchNo || '(No Batch)'}`
-            : (item.itemName || item.batchNo || '(Untitled Item)');
-          const meta = cat === 'small'
-            ? `${item.netWt || '-'} · ${formatMrpDisplay(item.mrp)} · ${item.copies} slot(s)`
-            : `B.No: ${item.batchNo || '-'} · ${item.netWt || '-'} · Qty: ${item.copies}`;
+          row.className = `rounded-xl border p-3 transition flex items-start justify-between gap-2.5 ${
+            isEditing ? 'border-black bg-neutral-100' : 'border-neutral-200 bg-white hover:border-neutral-400'
+          }`;
 
-          return `
-            <div class="rounded-xl border ${borderClass} p-3 flex items-center justify-between gap-2 transition">
-              <div class="min-w-0 flex-1">
-                <div class="text-xs font-bold text-black truncate">${escapeHtml(title)}</div>
-                <div class="text-[11px] text-neutral-500 truncate mt-0.5">${escapeHtml(meta)}</div>
-              </div>
-              <div class="flex items-center gap-1 shrink-0">
-                <button type="button" data-qaction="edit" data-id="${escapeHtml(item.id)}" class="queue-action px-2 py-1 rounded-md border border-neutral-300 bg-white text-[11px] font-semibold text-black hover:bg-neutral-100 cursor-pointer">
-                  Edit
-                </button>
-                <button type="button" data-qaction="dup" data-id="${escapeHtml(item.id)}" class="queue-action px-2 py-1 rounded-md border border-neutral-300 bg-white text-[11px] font-semibold text-black hover:bg-neutral-100 cursor-pointer">
-                  Dup
-                </button>
-                <button type="button" data-qaction="del" data-id="${escapeHtml(item.id)}" class="queue-action px-2 py-1 rounded-md text-[11px] font-semibold text-neutral-600 hover:bg-black hover:text-white cursor-pointer transition">
-                  Del
-                </button>
-              </div>
+          const titleText = cat === 'small'
+            ? (item.batchNo || 'Untitled Batch')
+            : (item.itemName || item.batchNo || 'Untitled Entry');
+          const metaParts = [];
+          if (cat !== 'small' && item.batchNo) metaParts.push(`B.No: ${item.batchNo}`);
+          if (item.netWt) metaParts.push(item.netWt);
+          if (cat === 'empire' && item.pkdDt) metaParts.push(`Pkd: ${item.pkdDt}`);
+          if (cat === 'small' && item.pkgDt) metaParts.push(`MFG: ${item.pkgDt}`);
+          if (cat === 'small' && item.mrp) metaParts.push(`MRP: ${formatMrpDisplay(item.mrp)}`);
+          if (cat === 'printed' && item.pkgDt) metaParts.push(`Pkg: ${item.pkgDt}`);
+
+          const info = document.createElement('div');
+          info.className = 'min-w-0 flex-1';
+          info.innerHTML = `
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold text-black truncate">${escapeHtml(titleText)}</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-neutral-900 text-white shrink-0">×${Math.max(1, parseInt(item.copies, 10) || 1)}</span>
             </div>
+            <p class="text-[11px] text-neutral-500 truncate mt-0.5">${escapeHtml(metaParts.join(' · ') || 'No extra details')}</p>
           `;
-        }).join('');
 
-        container.innerHTML = smallSummary + cards;
+          const actions = document.createElement('div');
+          actions.className = 'flex items-center gap-1 shrink-0';
 
-        container.querySelectorAll('.queue-action').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            const action = btn.getAttribute('data-qaction');
-            const id = btn.getAttribute('data-id');
-            const items = state.items[state.activeCategory];
-            const idx = items.findIndex((x) => x.id === id);
-            if (idx === -1) return;
-
-            if (action === 'edit') {
-              renderForm(items[idx]);
-              renderQueue();
-              renderLivePreview();
-            } else if (action === 'dup') {
-              const copy = { ...items[idx], id: uid() };
-              items.splice(idx + 1, 0, copy);
-              saveState();
-              renderQueue();
-              renderSheetAndPrint();
-              showToast('Entry duplicated.', false);
-            } else if (action === 'del') {
-              const removedId = items[idx].id;
-              items.splice(idx, 1);
-              saveState();
-              if (document.getElementById('editingId').value === removedId) {
-                renderForm(null);
-              }
-              renderQueue();
-              renderLivePreview();
-              renderSheetAndPrint();
-              showToast('Entry removed from queue.', false);
-            }
+          const btnEdit = document.createElement('button');
+          btnEdit.type = 'button';
+          btnEdit.className = 'px-2 py-1 text-[11px] font-semibold rounded-md border border-neutral-300 bg-white text-neutral-800 hover:bg-neutral-100 cursor-pointer';
+          btnEdit.textContent = 'Edit';
+          btnEdit.addEventListener('click', () => {
+            renderForm(item);
+            renderQueue();
+            renderLivePreview();
           });
+
+          const btnDup = document.createElement('button');
+          btnDup.type = 'button';
+          btnDup.className = 'px-2 py-1 text-[11px] font-semibold rounded-md border border-neutral-300 bg-white text-neutral-800 hover:bg-neutral-100 cursor-pointer';
+          btnDup.textContent = 'Copy';
+          btnDup.addEventListener('click', () => {
+            list.push({ ...item, id: uid() });
+            saveState();
+            renderQueue();
+            renderSheetAndPrint();
+            showToast('Duplicated entry.', false);
+          });
+
+          const btnDel = document.createElement('button');
+          btnDel.type = 'button';
+          btnDel.className = 'px-2 py-1 text-[11px] font-semibold rounded-md border border-neutral-300 bg-white text-neutral-600 hover:bg-black hover:text-white hover:border-black cursor-pointer';
+          btnDel.textContent = '×';
+          btnDel.title = 'Remove entry';
+          btnDel.addEventListener('click', () => {
+            const idx = list.findIndex((x) => x.id === item.id);
+            if (idx !== -1) list.splice(idx, 1);
+            if (editingId === item.id) renderForm(null);
+            saveState();
+            renderQueue();
+            renderLivePreview();
+            renderSheetAndPrint();
+          });
+
+          actions.appendChild(btnEdit);
+          actions.appendChild(btnDup);
+          actions.appendChild(btnDel);
+          row.appendChild(info);
+          row.appendChild(actions);
+          mount.appendChild(row);
         });
       }
 
-      /**
-       * Renders the live single 50mm x 25mm label preview from form inputs (or fallback sample).
-       */
       function renderLivePreview() {
         if (state.activeTab === 'history') {
           renderHistoryPreview();
@@ -1979,36 +2012,35 @@
 
         const cat = state.activeCategory;
         const formVals = readFormValues();
-        const opts = getCurrentSettingsSnapshot();
-        const liveMount = document.getElementById('livePreviewMount');
-
-        const hasMeaningfulInput = Object.keys(formVals).some((k) => {
-          if (k === 'id' || k === 'copies' || k === 'netWt') return false;
-          const fieldMeta = CATEGORY_SCHEMAS[cat].fields.find((f) => f.key === k);
-          if (fieldMeta && fieldMeta.readOnly) return false;
-          return Boolean(String(formVals[k] || '').trim());
+        const schema = CATEGORY_SCHEMAS[cat];
+        const sampleDefaults = {};
+        schema.fields.forEach((f) => {
+          sampleDefaults[f.key] = f.defaultValue || f.placeholder || '';
         });
 
-        const queueFirst = (state.items[cat] && state.items[cat][0]) || null;
-        const item = hasMeaningfulInput ? formVals : (queueFirst || formVals);
+        const hasInput = schema.fields.some((f) => !f.readOnly && formVals[f.key]);
+        const previewItem = hasInput ? formVals : (state.items[cat][0] || sampleDefaults);
 
-        let html = '';
+        const opts = {
+          showCropBorder: !!state.showCropBorder,
+          showSmallExpDt: !!state.showSmallExpDt,
+          showSmallMicroBarcode: !!state.showSmallMicroBarcode,
+          smallOrientation: state.smallOrientation || 'cw',
+          showEmpireBarcode: !!state.showEmpireBarcode
+        };
+
+        const mount = document.getElementById('livePreviewMount');
         if (cat === 'empire') {
-          html = buildEmpireLabelHtml(item, opts);
+          mount.innerHTML = buildEmpireLabelHtml(previewItem, opts);
         } else if (cat === 'small') {
-          html = buildSmallLabelHtml([item, item, item], opts);
+          mount.innerHTML = buildSmallLabelHtml([previewItem, previewItem, previewItem], opts);
         } else {
-          html = buildPrintedLabelHtml(item, opts);
+          mount.innerHTML = buildPrintedLabelHtml(previewItem, opts);
         }
-
-        liveMount.innerHTML = html;
-        renderBarcodesInContainer(liveMount);
+        renderBarcodesInContainer(mount);
         applyPreviewZoom();
       }
 
-      /**
-       * Renders the full print sheet preview and hidden print mount for the active category.
-       */
       function renderSheetAndPrint() {
         if (state.activeTab === 'history') {
           renderHistoryPreview();
@@ -2016,381 +2048,377 @@
         }
 
         const cat = state.activeCategory;
-        const schema = CATEGORY_SCHEMAS[cat];
         const items = state.items[cat] || [];
-        const screenOpts = getCurrentSettingsSnapshot();
-        const printOpts = { ...screenOpts, showCropBorder: false };
+        const settings = getCurrentSettingsSnapshot();
+
+        const screenOpts = { ...settings, showCropBorder: !!state.showCropBorder };
+        const printOpts = { ...settings, showCropBorder: false };
 
         const screenLabels = expandItemsToLabels(cat, items, screenOpts);
         const printLabels = expandItemsToLabels(cat, items, printOpts);
 
-        document.getElementById('sheetHeading').textContent = `Print Queue Sheet · ${schema.label}`;
-        document.getElementById('sheetSubNote').textContent = cat === 'small'
-          ? 'Small Barcodes auto-group 3 entries per 50mm × 25mm label'
-          : schema.subtitle;
-        document.getElementById('btnReprintSelected').classList.add('hidden');
         document.getElementById('totalLabelsCount').textContent = String(printLabels.length);
+        document.getElementById('sheetHeading').textContent = `Print Queue Sheet · ${CATEGORY_SCHEMAS[cat].label}`;
+        document.getElementById('sheetSubNote').textContent = CATEGORY_SCHEMAS[cat].subtitle;
+        document.getElementById('btnReprintSelected').classList.add('hidden');
 
         const sheetMount = document.getElementById('sheetPreviewMount');
-        const printMount = document.getElementById('printMount');
-
         if (screenLabels.length === 0) {
           sheetMount.innerHTML = `
-            <div class="w-full py-12 text-center text-xs text-neutral-500">
-              Your print sheet is empty. Add entries in <strong class="text-black">${escapeHtml(schema.label)}</strong> to preview and print.
+            <div class="w-full py-10 text-center text-xs text-neutral-500">
+              Queue is empty. Add entries on the left to preview your 50mm × 25mm print sheet.
             </div>
           `;
-          printMount.innerHTML = '';
-          return;
+        } else {
+          const capped = screenLabels.slice(0, MAX_SCREEN_PREVIEW_LABELS);
+          let html = capped.join('');
+          if (screenLabels.length > MAX_SCREEN_PREVIEW_LABELS) {
+            html += `
+              <div class="w-full text-[11px] font-medium text-neutral-600 bg-white border border-neutral-300 rounded-lg px-3 py-2">
+                Showing first ${MAX_SCREEN_PREVIEW_LABELS} of ${screenLabels.length} labels on screen. All ${printLabels.length} labels will be included in the exported PDF/HTML.
+              </div>
+            `;
+          }
+          sheetMount.innerHTML = html;
+          renderBarcodesInContainer(sheetMount);
         }
 
-        const shown = screenLabels.slice(0, MAX_SCREEN_PREVIEW_LABELS);
-        const extraNote = screenLabels.length > MAX_SCREEN_PREVIEW_LABELS
-          ? `<div class="w-full text-center text-[11px] font-medium text-neutral-600 pt-2">Showing first ${MAX_SCREEN_PREVIEW_LABELS} of ${screenLabels.length} labels on screen. All ${screenLabels.length} labels will print.</div>`
-          : '';
-
-        sheetMount.innerHTML = shown.join('') + extraNote;
+        const printMount = document.getElementById('printMount');
         printMount.innerHTML = printLabels.join('');
-
-        renderBarcodesInContainer(sheetMount);
         renderBarcodesInContainer(printMount);
       }
 
-      /**
-       * Filters history entries by search query and selected category.
-       */
-      function getFilteredHistory() {
-        const searchEl = document.getElementById('historySearch');
-        const filterEl = document.getElementById('historyFilterCat');
-        const query = (searchEl ? searchEl.value : '').trim().toLowerCase();
-        const filterCat = filterEl ? filterEl.value : 'all';
+      /* =====================================================================
+       * Print History
+       * ===================================================================== */
 
-        return (state.history || []).filter((entry) => {
+      function buildJobSummary(cat, items) {
+        const list = Array.isArray(items) ? items : [];
+        const names = list.map((it) => {
+          return cat === 'small' ? (it.batchNo || '') : (it.itemName || it.batchNo || '');
+        }).filter(Boolean);
+        const batches = list.map((it) => it.batchNo || '').filter(Boolean);
+        return {
+          title: names[0] || CATEGORY_SCHEMAS[cat].label,
+          searchText: names.concat(batches).join(' ').toLowerCase()
+        };
+      }
+
+      function recordPrintHistory(cat, items, totalLabels, settings) {
+        if (!Array.isArray(state.history)) state.history = [];
+        const summary = buildJobSummary(cat, items);
+        const nowIso = new Date().toISOString();
+        const entry = {
+          id: uid(),
+          category: cat,
+          title: summary.title,
+          searchText: summary.searchText,
+          items: cloneItems(items),
+          totalLabels,
+          settings: { ...settings },
+          createdAt: nowIso,
+          lastPrintedAt: nowIso,
+          reprintCount: 1
+        };
+        state.history.unshift(entry);
+        if (state.history.length > MAX_HISTORY_ENTRIES) {
+          state.history = state.history.slice(0, MAX_HISTORY_ENTRIES);
+        }
+        selectedHistoryId = entry.id;
+        saveState();
+        renderHistoryList();
+      }
+
+      function getFilteredHistory() {
+        const q = (document.getElementById('historySearch').value || '').trim().toLowerCase();
+        const filterCat = document.getElementById('historyFilterCat').value || 'all';
+        const list = Array.isArray(state.history) ? state.history : [];
+
+        return list.filter((entry) => {
           if (filterCat !== 'all' && entry.category !== filterCat) return false;
-          if (!query) return true;
-          return (entry.items || []).some((item) =>
-            Object.values(item).some((v) => String(v || '').toLowerCase().includes(query))
-          );
+          if (!q) return true;
+          const hay = [
+            entry.title || '',
+            entry.searchText || '',
+            CATEGORY_SCHEMAS[entry.category] ? CATEGORY_SCHEMAS[entry.category].label : ''
+          ].join(' ').toLowerCase();
+          return hay.includes(q);
         });
       }
 
-      /**
-       * Renders the History list panel.
-       */
       function renderHistoryList() {
-        const allHistory = state.history || [];
-        const filtered = getFilteredHistory();
+        const allHistory = Array.isArray(state.history) ? state.history : [];
         document.getElementById('historyCount').textContent = String(allHistory.length);
 
-        const container = document.getElementById('historyList');
-        if (allHistory.length === 0) {
-          container.innerHTML = `
-            <div class="text-center py-10 px-4 rounded-xl border border-dashed border-neutral-300 text-xs text-neutral-500">
-              No print history yet.<br/>Print any label batch and it will appear here for one-click reprinting.
-            </div>
-          `;
-          selectedHistoryId = null;
-          return;
-        }
+        const filtered = getFilteredHistory();
+        const mount = document.getElementById('historyList');
+        mount.innerHTML = '';
 
-        if (filtered.length === 0) {
-          container.innerHTML = `
-            <div class="text-center py-8 px-4 rounded-xl border border-dashed border-neutral-300 text-xs text-neutral-500">
-              No history records match your search or filter.
-            </div>
-          `;
-          return;
-        }
-
-        if (!selectedHistoryId || !allHistory.some((h) => h.id === selectedHistoryId)) {
+        if (selectedHistoryId && !filtered.some((h) => h.id === selectedHistoryId)) {
+          selectedHistoryId = filtered.length > 0 ? filtered[0].id : null;
+        } else if (!selectedHistoryId && filtered.length > 0) {
           selectedHistoryId = filtered[0].id;
         }
 
-        const catBadgeMap = {
-          empire: 'bg-black text-white border-black',
-          small: 'bg-neutral-200 text-black border-neutral-400',
-          printed: 'bg-white text-black border-black'
-        };
-
-        container.innerHTML = filtered.map((entry) => {
-          const isSelected = entry.id === selectedHistoryId;
-          const cardBorder = isSelected
-            ? 'border-black bg-neutral-50 ring-1 ring-black'
-            : 'border-neutral-200 bg-white hover:border-neutral-400';
-          const schema = CATEGORY_SCHEMAS[entry.category];
-          const badgeCls = catBadgeMap[entry.category] || 'bg-neutral-100 text-black border-neutral-300';
-          const firstItem = entry.items[0] || {};
-          const headline = entry.category === 'small'
-            ? `B.No: ${firstItem.batchNo || '(No Batch)'}`
-            : (firstItem.itemName || firstItem.batchNo || '(Untitled Entry)');
-          const extraCount = entry.items.length > 1 ? ` +${entry.items.length - 1} more` : '';
-          const metaLine = entry.category === 'small'
-            ? `${firstItem.netWt || '-'} · ${formatMrpDisplay(firstItem.mrp)}${extraCount}`
-            : `B.No: ${firstItem.batchNo || '-'} · ${firstItem.netWt || '-'}${extraCount}`;
-          const reprintPill = entry.reprintCount > 0
-            ? `<span class="text-[10px] font-semibold text-neutral-700 bg-neutral-100 border border-neutral-300 px-1.5 py-0.5 rounded">Reprinted ×${entry.reprintCount}</span>`
-            : '';
-
-          return `
-            <div class="rounded-xl border ${cardBorder} p-3 transition">
-              <div class="flex items-start justify-between gap-2">
-                <div class="min-w-0 flex-1">
-                  <div class="flex flex-wrap items-center gap-1.5 mb-1">
-                    <span class="text-[10px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded border ${badgeCls}">
-                      ${escapeHtml(schema ? schema.label.replace(' Barcodes', '') : entry.category)}
-                    </span>
-                    <span class="text-[10px] font-semibold text-neutral-600">
-                      ${entry.totalLabels} ${entry.totalLabels === 1 ? 'label' : 'labels'}
-                    </span>
-                    ${reprintPill}
-                  </div>
-                  <div class="text-xs font-bold text-black truncate">${escapeHtml(headline)}</div>
-                  <div class="text-[11px] text-neutral-500 truncate mt-0.5">${escapeHtml(metaLine)}</div>
-                  <div class="text-[10px] text-neutral-400 mt-1">${escapeHtml(formatHistoryTimestamp(entry.printedAt))}</div>
-                </div>
-              </div>
-              <div class="flex flex-wrap items-center gap-1.5 mt-2.5 pt-2 border-t border-neutral-100">
-                <button type="button" data-haction="reprint" data-hid="${escapeHtml(entry.id)}" class="hist-action px-2.5 py-1 rounded-md bg-black text-white hover:bg-neutral-800 text-[11px] font-semibold cursor-pointer transition">
-                  Reprint
-                </button>
-                <button type="button" data-haction="preview" data-hid="${escapeHtml(entry.id)}" class="hist-action px-2.5 py-1 rounded-md border border-neutral-300 bg-white text-black hover:bg-neutral-100 text-[11px] font-semibold cursor-pointer transition">
-                  Preview
-                </button>
-                <button type="button" data-haction="load" data-hid="${escapeHtml(entry.id)}" class="hist-action px-2.5 py-1 rounded-md border border-neutral-300 bg-white text-black hover:bg-neutral-100 text-[11px] font-semibold cursor-pointer transition">
-                  Load
-                </button>
-                <button type="button" data-haction="del" data-hid="${escapeHtml(entry.id)}" class="hist-action ml-auto px-2 py-1 rounded-md text-[11px] font-semibold text-neutral-600 hover:bg-black hover:text-white cursor-pointer transition">
-                  Del
-                </button>
-              </div>
+        if (filtered.length === 0) {
+          mount.innerHTML = `
+            <div class="rounded-xl border border-dashed border-neutral-300 bg-neutral-50 px-4 py-8 text-center text-xs text-neutral-500">
+              ${allHistory.length === 0
+                ? 'No saved print jobs yet. Click <strong class="text-black">Print Labels (PDF)</strong> to automatically save jobs here.'
+                : 'No saved jobs match your search or filter.'}
             </div>
           `;
-        }).join('');
-
-        container.querySelectorAll('.hist-action').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            const action = btn.getAttribute('data-haction');
-            const hid = btn.getAttribute('data-hid');
-            const entry = (state.history || []).find((h) => h.id === hid);
-            if (!entry) return;
-
-            if (action === 'preview') {
-              selectedHistoryId = entry.id;
-              renderHistoryList();
-              renderHistoryPreview();
-            } else if (action === 'reprint') {
-              selectedHistoryId = entry.id;
-              renderHistoryList();
-              renderHistoryPreview();
-              reprintHistoryEntry(entry);
-            } else if (action === 'load') {
-              loadHistoryEntryIntoQueue(entry);
-            } else if (action === 'del') {
-              state.history = state.history.filter((h) => h.id !== hid);
-              if (selectedHistoryId === hid) selectedHistoryId = null;
-              saveState();
-              renderHistoryList();
-              renderHistoryPreview();
-              showToast('Removed job from history.', false);
-            }
-          });
-        });
-      }
-
-      /**
-       * Renders preview panels when the History tab is active.
-       */
-      function renderHistoryPreview() {
-        const liveMount = document.getElementById('livePreviewMount');
-        const sheetMount = document.getElementById('sheetPreviewMount');
-        const printMount = document.getElementById('printMount');
-        const reprintBtn = document.getElementById('btnReprintSelected');
-
-        const entry = (state.history || []).find((h) => h.id === selectedHistoryId) || null;
-        if (!entry) {
-          document.getElementById('sheetHeading').textContent = 'History Preview';
-          document.getElementById('sheetSubNote').textContent = 'Select a saved print job from the left panel';
-          document.getElementById('totalLabelsCount').textContent = '0';
-          reprintBtn.classList.add('hidden');
-          liveMount.innerHTML = `<div class="text-xs text-neutral-400">No history entry selected</div>`;
-          sheetMount.innerHTML = `<div class="w-full py-12 text-center text-xs text-neutral-500">Print a batch from Empire, Small, or Printed Barcodes to save it here.</div>`;
-          printMount.innerHTML = '';
-          applyPreviewZoom();
           return;
         }
 
-        const schema = CATEGORY_SCHEMAS[entry.category];
-        const savedSettings = entry.settings || {};
-        const screenOpts = {
-          showCropBorder: !!state.showCropBorder,
-          showSmallExpDt: !!savedSettings.showSmallExpDt,
-          showSmallMicroBarcode: !!savedSettings.showSmallMicroBarcode,
-          smallOrientation: savedSettings.smallOrientation || 'cw',
-          showEmpireBarcode: !!savedSettings.showEmpireBarcode
-        };
-        const printOpts = { ...screenOpts, showCropBorder: false };
+        filtered.forEach((entry) => {
+          const isSelected = entry.id === selectedHistoryId;
+          const card = document.createElement('div');
+          card.className = `rounded-xl border p-3 transition cursor-pointer ${
+            isSelected ? 'border-black bg-neutral-100 shadow-sm' : 'border-neutral-200 bg-white hover:border-neutral-400'
+          }`;
 
-        const screenLabels = expandItemsToLabels(entry.category, entry.items, screenOpts);
-        const printLabels = expandItemsToLabels(entry.category, entry.items, printOpts);
+          const catLabel = CATEGORY_SCHEMAS[entry.category] ? CATEGORY_SCHEMAS[entry.category].label.replace(' Barcodes', '') : entry.category;
+          const top = document.createElement('div');
+          top.className = 'flex items-start justify-between gap-2';
+          top.innerHTML = `
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-black text-white">${escapeHtml(catLabel)}</span>
+                <span class="text-xs font-bold text-black truncate">${escapeHtml(entry.title || 'Saved Job')}</span>
+              </div>
+              <p class="text-[10px] text-neutral-500 mt-1">
+                ${escapeHtml(formatDateTimeShort(entry.lastPrintedAt || entry.createdAt))} · ${entry.totalLabels || 0} label(s) · Printed ${entry.reprintCount || 1}×
+              </p>
+            </div>
+          `;
 
-        document.getElementById('sheetHeading').textContent = `History Preview · ${schema.label}`;
-        document.getElementById('sheetSubNote').textContent = `Printed ${formatHistoryTimestamp(entry.printedAt)}`;
-        document.getElementById('totalLabelsCount').textContent = String(printLabels.length);
-        reprintBtn.classList.remove('hidden');
+          const btnRow = document.createElement('div');
+          btnRow.className = 'flex flex-wrap items-center gap-1.5 mt-2.5 pt-2 border-t border-neutral-200';
 
-        liveMount.innerHTML = screenLabels[0] || '<div class="text-xs text-neutral-400">Empty job</div>';
-        const shown = screenLabels.slice(0, MAX_SCREEN_PREVIEW_LABELS);
-        const extraNote = screenLabels.length > MAX_SCREEN_PREVIEW_LABELS
-          ? `<div class="w-full text-center text-[11px] font-medium text-neutral-600 pt-2">Showing first ${MAX_SCREEN_PREVIEW_LABELS} of ${screenLabels.length} labels on screen. All ${screenLabels.length} labels will reprint.</div>`
-          : '';
-        sheetMount.innerHTML = shown.join('') + extraNote;
-        printMount.innerHTML = printLabels.join('');
+          const btnReprint = document.createElement('button');
+          btnReprint.type = 'button';
+          btnReprint.className = 'px-2.5 py-1 rounded-md bg-black text-white text-[10px] font-bold hover:bg-neutral-800 transition cursor-pointer';
+          btnReprint.textContent = 'Reprint PDF';
+          btnReprint.addEventListener('click', (e) => {
+            e.stopPropagation();
+            selectedHistoryId = entry.id;
+            reprintHistoryEntry(entry);
+          });
 
-        renderBarcodesInContainer(liveMount);
-        renderBarcodesInContainer(sheetMount);
-        renderBarcodesInContainer(printMount);
-        applyPreviewZoom();
+          const btnLoad = document.createElement('button');
+          btnLoad.type = 'button';
+          btnLoad.className = 'px-2.5 py-1 rounded-md border border-neutral-300 bg-white text-black text-[10px] font-semibold hover:bg-neutral-100 transition cursor-pointer';
+          btnLoad.textContent = 'Load into Queue';
+          btnLoad.addEventListener('click', (e) => {
+            e.stopPropagation();
+            loadHistoryEntryIntoQueue(entry);
+          });
+
+          const btnRemove = document.createElement('button');
+          btnRemove.type = 'button';
+          btnRemove.className = 'ml-auto px-2 py-1 rounded-md border border-neutral-300 bg-white text-neutral-600 text-[10px] font-semibold hover:bg-black hover:text-white hover:border-black transition cursor-pointer';
+          btnRemove.textContent = 'Delete';
+          btnRemove.addEventListener('click', (e) => {
+            e.stopPropagation();
+            state.history = (state.history || []).filter((h) => h.id !== entry.id);
+            if (selectedHistoryId === entry.id) selectedHistoryId = null;
+            saveState();
+            renderHistoryList();
+            renderHistoryPreview();
+          });
+
+          btnRow.appendChild(btnReprint);
+          btnRow.appendChild(btnLoad);
+          btnRow.appendChild(btnRemove);
+
+          card.appendChild(top);
+          card.appendChild(btnRow);
+          card.addEventListener('click', () => {
+            selectedHistoryId = entry.id;
+            renderHistoryList();
+            renderHistoryPreview();
+          });
+
+          mount.appendChild(card);
+        });
       }
 
-      /**
-       * Renders the entire application UI for the current tab/state.
-       */
-      function renderAll(itemToEdit) {
-        syncControlInputs();
-        renderCategoryTabs();
-        updateCategoryPanels();
+      function renderHistoryPreview() {
+        const entry = (state.history || []).find((h) => h.id === selectedHistoryId);
+        const liveMount = document.getElementById('livePreviewMount');
+        const sheetMount = document.getElementById('sheetPreviewMount');
+        const btnReprint = document.getElementById('btnReprintSelected');
 
+        if (!entry) {
+          document.getElementById('totalLabelsCount').textContent = '0';
+          document.getElementById('sheetHeading').textContent = 'History Preview';
+          document.getElementById('sheetSubNote').textContent = 'Select a saved job on the left to preview or reprint';
+          btnReprint.classList.add('hidden');
+          liveMount.innerHTML = '<div class="text-xs text-neutral-400 px-4 py-6">No history job selected</div>';
+          sheetMount.innerHTML = '<div class="w-full py-10 text-center text-xs text-neutral-500">Select a saved print job from the History panel.</div>';
+          return;
+        }
+
+        const saved = entry.settings || {};
+        const opts = {
+          showCropBorder: !!state.showCropBorder,
+          showSmallExpDt: !!saved.showSmallExpDt,
+          showSmallMicroBarcode: !!saved.showSmallMicroBarcode,
+          smallOrientation: saved.smallOrientation || 'cw',
+          showEmpireBarcode: !!saved.showEmpireBarcode
+        };
+        const printOpts = { ...opts, showCropBorder: false };
+
+        const screenLabels = expandItemsToLabels(entry.category, entry.items, opts);
+        const printLabels = expandItemsToLabels(entry.category, entry.items, printOpts);
+
+        document.getElementById('totalLabelsCount').textContent = String(printLabels.length);
+        document.getElementById('sheetHeading').textContent = `Saved Job · ${entry.title || CATEGORY_SCHEMAS[entry.category].label}`;
+        document.getElementById('sheetSubNote').textContent = `${CATEGORY_SCHEMAS[entry.category].label} · ${printLabels.length} label(s)`;
+        btnReprint.classList.remove('hidden');
+
+        liveMount.innerHTML = screenLabels[0] || '';
+        renderBarcodesInContainer(liveMount);
+        applyPreviewZoom();
+
+        sheetMount.innerHTML = screenLabels.slice(0, MAX_SCREEN_PREVIEW_LABELS).join('');
+        renderBarcodesInContainer(sheetMount);
+
+        const printMount = document.getElementById('printMount');
+        printMount.innerHTML = printLabels.join('');
+        renderBarcodesInContainer(printMount);
+      }
+
+      function renderAll(editingItem) {
+        updateDynamicPageRule(state.rotateRoll);
+        renderTabs();
         if (state.activeTab === 'history') {
           renderHistoryList();
           renderHistoryPreview();
         } else {
-          renderForm(itemToEdit || null);
+          renderForm(editingItem || null);
           renderQueue();
           renderLivePreview();
           renderSheetAndPrint();
         }
       }
 
-      /**
-       * Saves a print job snapshot into persistent History.
-       */
-      function recordPrintHistory(cat, items, totalLabels, settings) {
-        const entry = {
-          id: uid(),
-          printedAt: new Date().toISOString(),
-          lastPrintedAt: new Date().toISOString(),
-          reprintCount: 0,
-          category: cat,
-          totalLabels: totalLabels,
-          items: cloneItems(items),
-          settings: { ...settings }
-        };
-        state.history = [entry, ...(state.history || [])].slice(0, MAX_HISTORY_ENTRIES);
-        saveState();
-        return entry;
+      /* =====================================================================
+       * Clear Button Safeguards
+       * ===================================================================== */
+
+      function disarmClearButton() {
+        clearArmed = false;
+        if (clearArmTimer) {
+          clearTimeout(clearArmTimer);
+          clearArmTimer = null;
+        }
+        const btn = document.getElementById('btnClearCategory');
+        if (!btn) return;
+        btn.textContent = 'Clear Category';
+        btn.classList.remove('bg-black', 'text-white', 'hover:bg-neutral-800');
+        btn.classList.add('text-neutral-600', 'hover:text-black', 'hover:bg-neutral-100');
       }
 
-      /**
-       * Builds a self-contained printable HTML document with all Code128 SVGs baked in.
-       */
-      function buildStandalonePrintHtml(printLabelsHtml, jobTitle, rotateRoll) {
+      function disarmClearHistoryButton() {
+        clearHistoryArmed = false;
+        if (clearHistoryArmTimer) {
+          clearTimeout(clearHistoryArmTimer);
+          clearHistoryArmTimer = null;
+        }
+        const btn = document.getElementById('btnClearHistory');
+        if (!btn) return;
+        btn.textContent = 'Clear History';
+        btn.classList.remove('bg-black', 'text-white', 'hover:bg-neutral-800');
+        btn.classList.add('text-neutral-600', 'hover:text-black', 'hover:bg-neutral-100');
+      }
+
+      /* =====================================================================
+       * Standalone Print HTML Generator & Print Options Modal
+       * ===================================================================== */
+
+      function buildStandalonePrintHtml(title, labelsHtml, rotateRoll) {
         const pageSize = rotateRoll ? '25mm 50mm' : '50mm 25mm';
-        const rotateCss = rotateRoll
-          ? [
-              'body.rotate-roll { width: 25mm !important; }',
-              'body.rotate-roll .sheet { display: block !important; padding: 0 !important; width: 25mm !important; }',
-              'body.rotate-roll .label-50x25 { width: 25mm !important; height: 50mm !important; min-width: 25mm !important; min-height: 50mm !important; max-width: 25mm !important; max-height: 50mm !important; }',
-              'body.rotate-roll .label-50x25-inner { width: 50mm !important; height: 25mm !important; position: absolute !important; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(90deg); }'
-            ].join('\n')
-          : '';
-
-        return [
-          '<!DOCTYPE html>',
-          '<html lang="en">',
-          '<head>',
-          '<meta charset="UTF-8" />',
-          '<meta name="viewport" content="width=device-width, initial-scale=1.0" />',
-          `<title>${escapeHtml(jobTitle || 'Help to Print — FRUT 50mm x 25mm Barcode Labels')}</title>`,
-          '<link rel="preconnect" href="https://fonts.googleapis.com" />',
-          '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />',
-          '<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@500;700&family=Roboto+Condensed:wght@600;700&display=swap" rel="stylesheet" />',
-          '<style>',
-          `@page { size: ${pageSize}; margin: 0; }`,
-          '* { box-sizing: border-box; }',
-          'html, body { margin: 0; padding: 0; background: #f5f5f5; color: #000000; font-family: "Inter", system-ui, -apple-system, Arial, sans-serif; }',
-          '.font-mono-code { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace; }',
-          '.font-thermal-condensed { font-family: "Roboto Condensed", "Arial Narrow", Arial, sans-serif; }',
-          '.toolbar { position: sticky; top: 0; z-index: 10; background: #000000; color: #ffffff; border-bottom: 1px solid #262626; padding: 10px 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; font-size: 12px; }',
-          '.toolbar button { background: #ffffff; color: #000000; border: none; border-radius: 8px; padding: 8px 16px; font-weight: 700; font-size: 12px; cursor: pointer; }',
-          '.toolbar button:hover { background: #e5e5e5; }',
-          '.sheet { display: flex; flex-wrap: wrap; gap: 12px; padding: 20px; justify-content: center; }',
-          '.label-50x25 { width: 50mm; height: 25mm; min-width: 50mm; min-height: 25mm; max-width: 50mm; max-height: 25mm; background: #ffffff; color: #000000; overflow: hidden; position: relative; page-break-inside: avoid; break-inside: avoid; border: 1px dashed #737373; }',
-          '.label-50x25-inner { width: 50mm; height: 25mm; overflow: hidden; position: relative; }',
-          '.empire-label-inner { width: 100%; height: 100%; padding: 1.1mm 1.6mm; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; font-family: "Roboto Condensed", "Arial Narrow", Arial, sans-serif; text-transform: uppercase; font-weight: 700; overflow: hidden; }',
-          '.empire-line { width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.13; letter-spacing: 0.01em; }',
-          '.empire-line-title { font-size: 6.7pt; line-height: 1.16; margin-bottom: 0.25mm; }',
-          '.empire-line-meta { font-size: 6.2pt; }',
-          '.empire-line-company { font-size: 5.9pt; margin-top: 0.2mm; letter-spacing: 0.02em; }',
-          '.empire-compact .empire-line-title { font-size: 5.9pt; line-height: 1.08; margin-bottom: 0.1mm; }',
-          '.empire-compact .empire-line-meta { font-size: 5.3pt; line-height: 1.06; }',
-          '.empire-compact .empire-line-company { font-size: 5pt; line-height: 1.06; margin-top: 0.1mm; }',
-          '.empire-barcode-wrap { width: 100%; margin-top: 0.45mm; display: flex; justify-content: center; align-items: center; overflow: hidden; }',
-          '.empire-barcode-wrap svg { max-width: 94%; height: 5.2mm; display: block; }',
-          '.small-label-grid { width: 50mm; height: 25mm; display: flex; flex-direction: row; align-items: stretch; overflow: hidden; }',
-          '.small-slot { width: 16.6666mm; min-width: 16.6666mm; max-width: 16.6666mm; height: 25mm; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; }',
-          '.small-slot-content { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; overflow: hidden; font-family: "Roboto Condensed", "Arial Narrow", Arial, sans-serif; color: #000000; }',
-          '.small-slot-rot-none .small-slot-content { width: 16.6666mm; height: 25mm; padding: 1mm 0.6mm; }',
-          '.small-slot-rot-cw .small-slot-content { width: 25mm; height: 16.6666mm; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(90deg); padding: 0.9mm 1.1mm; }',
-          '.small-slot-rot-ccw .small-slot-content { width: 25mm; height: 16.6666mm; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(-90deg); padding: 0.9mm 1.1mm; }',
-          '.small-slot-line { width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 700; line-height: 1.16; letter-spacing: -0.01em; }',
-          '.small-slot-rot-cw .small-slot-line, .small-slot-rot-ccw .small-slot-line { font-size: 6.4pt; }',
-          '.small-slot-rot-cw .small-slot-web, .small-slot-rot-ccw .small-slot-web { font-size: 5.8pt; font-weight: 600; margin-top: 0.35mm; }',
-          '.small-slot-rot-cw .small-slot-dense .small-slot-line, .small-slot-rot-ccw .small-slot-dense .small-slot-line { font-size: 5.5pt; line-height: 1.1; }',
-          '.small-slot-rot-cw .small-slot-dense .small-slot-web, .small-slot-rot-ccw .small-slot-dense .small-slot-web { font-size: 5pt; margin-top: 0.15mm; }',
-          '.small-slot-rot-none .small-slot-line { font-size: 4.5pt; line-height: 1.24; }',
-          '.small-slot-rot-none .small-slot-web { font-size: 4.2pt; font-weight: 600; margin-top: 0.4mm; }',
-          '.small-slot-rot-none .small-slot-dense .small-slot-line { font-size: 4pt; line-height: 1.15; }',
-          '.small-micro-barcode { width: 100%; margin-top: 0.35mm; display: flex; justify-content: center; align-items: center; overflow: hidden; }',
-          '.small-micro-barcode svg { max-width: 94%; height: 3.6mm; display: block; }',
-          '.small-slot-empty-text { display: none; }',
-          '.printed-label-inner { width: 100%; height: 100%; padding: 1.2mm 1.9mm 1mm 1.9mm; display: flex; flex-direction: column; justify-content: space-between; align-items: center; text-align: center; font-family: "Roboto Condensed", "Arial Narrow", Arial, sans-serif; overflow: hidden; }',
-          '.printed-title { width: 100%; font-size: 6.9pt; font-weight: 700; text-transform: uppercase; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }',
-          '.printed-meta-row { width: 100%; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5mm 1.2mm; font-size: 5.2pt; font-weight: 700; line-height: 1.1; border-top: 0.4px solid #d4d4d4; border-bottom: 0.4px solid #d4d4d4; padding: 0.45mm 0; }',
-          '.printed-barcode-wrap { width: 100%; flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; overflow: hidden; min-height: 0; padding: 0.25mm 0; }',
-          '.printed-barcode-wrap svg { max-width: 96%; height: 8.8mm; display: block; }',
-          '.printed-barcode-text { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 4.5pt; font-weight: 700; line-height: 1; margin-top: 0.2mm; letter-spacing: 0.04em; }',
-          '.printed-company { width: 100%; font-size: 5pt; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.1; }',
-          '.fallback-bars { height: 100%; width: 92%; margin: 0 auto; min-height: 3.4mm; background-image: repeating-linear-gradient(to right, #000 0px, #000 1.2px, #fff 1.2px, #fff 2.1px, #000 2.1px, #000 2.8px, #fff 2.8px, #fff 4.1px, #000 4.1px, #000 6px, #fff 6px, #fff 7px); }',
-          '@media print {',
-          '  .no-print { display: none !important; }',
-          '  html, body { background: #ffffff !important; width: 50mm; height: auto !important; margin: 0 !important; padding: 0 !important; }',
-          '  .sheet { display: block !important; padding: 0 !important; gap: 0 !important; width: 50mm; }',
-          '  .label-50x25 { border: none !important; margin: 0 !important; page-break-after: always; break-after: page; }',
-          '  .label-50x25:last-child { page-break-after: auto; break-after: auto; }',
-          rotateCss,
-          '}',
-          '</style>',
-          '</head>',
-          `<body class="${rotateRoll ? 'rotate-roll' : ''}">`,
-          '<div class="toolbar no-print">',
-          `  <span><strong>Help to Print · FRUT</strong> — ${escapeHtml(jobTitle || 'Barcode Print Sheet')} · Paper ${pageSize}, Scale 100%, Margins None</span>`,
-          '  <button type="button" onclick="window.print()">Print Now</button>',
-          '</div>',
-          `<div class="sheet">${printLabelsHtml}</div>`,
-          '</body>',
-          '</html>'
-        ].join('\n');
+        const bodyClass = rotateRoll ? 'rotate-roll' : '';
+        return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>${escapeHtml(title || 'Help to Print — 50mm × 25mm')}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@700&family=Roboto+Condensed:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    @page { size: ${pageSize}; margin: 0; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: #e5e5e5; font-family: 'Roboto Condensed', 'Arial Narrow', 'Inter', sans-serif; }
+    .toolbar { position: sticky; top: 0; background: #000; color: #fff; padding: 10px 16px; display: flex; justify-content: space-between; align-items: center; font-family: 'Inter', sans-serif; font-size: 12px; z-index: 10; }
+    .toolbar button { background: #fff; color: #000; border: none; border-radius: 8px; padding: 7px 14px; font-weight: 700; cursor: pointer; }
+    .sheet { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 16px; }
+    .label-50x25 { width: 50mm; height: 25mm; min-width: 50mm; min-height: 25mm; max-width: 50mm; max-height: 25mm; background: #fff; color: #000; overflow: hidden; position: relative; page-break-inside: avoid; break-inside: avoid; }
+    .label-50x25-inner { width: 50mm; height: 25mm; overflow: hidden; position: relative; }
+    .empire-label-inner { width: 100%; height: 100%; padding: 1.1mm 1.6mm; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; text-transform: uppercase; font-weight: 700; }
+    .empire-line { width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.13; letter-spacing: 0.01em; }
+    .empire-line-title { font-size: 6.7pt; line-height: 1.16; margin-bottom: 0.25mm; }
+    .empire-line-meta { font-size: 6.2pt; }
+    .empire-line-company { font-size: 5.9pt; margin-top: 0.2mm; }
+    .empire-compact .empire-line-title { font-size: 5.9pt; line-height: 1.08; margin-bottom: 0.1mm; }
+    .empire-compact .empire-line-meta { font-size: 5.3pt; line-height: 1.06; }
+    .empire-compact .empire-line-company { font-size: 5pt; line-height: 1.06; margin-top: 0.1mm; }
+    .empire-barcode-wrap { width: 100%; margin-top: 0.45mm; display: flex; justify-content: center; align-items: center; overflow: hidden; }
+    .empire-barcode-wrap svg { max-width: 94%; height: 5.2mm; display: block; }
+    .small-label-grid { width: 50mm; height: 25mm; display: flex; flex-direction: row; overflow: hidden; }
+    .small-slot { width: 16.6666mm; min-width: 16.6666mm; max-width: 16.6666mm; height: 25mm; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+    .small-slot-content { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; overflow: hidden; color: #000; }
+    .small-slot-rot-none .small-slot-content { width: 16.6666mm; height: 25mm; padding: 1mm 0.6mm; }
+    .small-slot-rot-cw .small-slot-content { width: 25mm; height: 16.6666mm; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(90deg); padding: 0.9mm 1.1mm; }
+    .small-slot-rot-ccw .small-slot-content { width: 25mm; height: 16.6666mm; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(-90deg); padding: 0.9mm 1.1mm; }
+    .small-slot-line { width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 700; line-height: 1.16; }
+    .small-slot-rot-cw .small-slot-line, .small-slot-rot-ccw .small-slot-line { font-size: 6.4pt; }
+    .small-slot-rot-cw .small-slot-web, .small-slot-rot-ccw .small-slot-web { font-size: 5.8pt; font-weight: 600; margin-top: 0.35mm; }
+    .small-slot-rot-cw .small-slot-dense .small-slot-line, .small-slot-rot-ccw .small-slot-dense .small-slot-line { font-size: 5.5pt; line-height: 1.1; }
+    .small-slot-rot-cw .small-slot-dense .small-slot-web, .small-slot-rot-ccw .small-slot-dense .small-slot-web { font-size: 5pt; margin-top: 0.15mm; }
+    .small-slot-rot-none .small-slot-line { font-size: 4.5pt; line-height: 1.24; }
+    .small-slot-rot-none .small-slot-web { font-size: 4.2pt; font-weight: 600; margin-top: 0.4mm; }
+    .small-slot-rot-none .small-slot-dense .small-slot-line { font-size: 4pt; line-height: 1.15; }
+    .small-micro-barcode { width: 100%; margin-top: 0.35mm; display: flex; justify-content: center; }
+    .small-micro-barcode svg { max-width: 94%; height: 3.6mm; display: block; }
+    .small-slot-empty-text { display: none; }
+    .printed-label-inner { width: 100%; height: 100%; padding: 1.2mm 1.9mm 1mm 1.9mm; display: flex; flex-direction: column; justify-content: space-between; align-items: center; text-align: center; }
+    .printed-title { width: 100%; font-size: 6.9pt; font-weight: 700; text-transform: uppercase; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .printed-meta-row { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 0.5mm 1.2mm; font-size: 5.2pt; font-weight: 700; border-top: 0.4px solid #d4d4d4; border-bottom: 0.4px solid #d4d4d4; padding: 0.45mm 0; }
+    .printed-barcode-wrap { width: 100%; flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; overflow: hidden; min-height: 0; padding: 0.25mm 0; }
+    .printed-barcode-wrap svg { max-width: 96%; height: 8.8mm; display: block; }
+    .printed-barcode-text { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 4.5pt; font-weight: 700; margin-top: 0.2mm; letter-spacing: 0.04em; }
+    .printed-company { width: 100%; font-size: 5pt; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .fallback-bars { height: 100%; width: 92%; margin: 0 auto; background-image: repeating-linear-gradient(to right, #000 0px, #000 1.2px, #fff 1.2px, #fff 2.1px, #000 2.1px, #000 2.8px, #fff 2.8px, #fff 4.1px, #000 4.1px, #000 6px, #fff 6px, #fff 7px); min-height: 3.4mm; }
+    @media print {
+      html, body { background: #fff !important; width: ${rotateRoll ? '25mm' : '50mm'}; }
+      .toolbar { display: none !important; }
+      .sheet { display: block !important; padding: 0 !important; gap: 0 !important; }
+      .label-50x25 { page-break-after: always; break-after: page; margin: 0 !important; }
+      .label-50x25:last-child { page-break-after: auto; break-after: auto; }
+      body.rotate-roll .label-50x25 { width: 25mm !important; height: 50mm !important; min-width: 25mm !important; min-height: 50mm !important; max-width: 25mm !important; max-height: 50mm !important; }
+      body.rotate-roll .label-50x25-inner { width: 50mm !important; height: 25mm !important; position: absolute !important; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(90deg); }
+    }
+  </style>
+</head>
+<body class="${bodyClass}">
+  <div class="toolbar">
+    <span><strong>Help to Print</strong> · ${escapeHtml(title)} (${rotateRoll ? '25mm × 50mm Rotated' : '50mm × 25mm'})</span>
+    <button type="button" onclick="window.print()">Print Now</button>
+  </div>
+  <div class="sheet">${labelsHtml}</div>
+</body>
+</html>`;
       }
 
-      /**
-       * Prepares blob URL and HTML snapshot for the fallback print modal.
-       */
-      function refreshPrintArtifact(jobTitle, filename, rotateRoll) {
+      function refreshPrintArtifact(title, filename, rotateRoll) {
         const printMount = document.getElementById('printMount');
-        const bakedHtml = printMount ? printMount.innerHTML : '';
-        lastPrintRotateRoll = !!rotateRoll;
         lastPrintFilename = filename || 'help-to-print-50x25.html';
-        lastStandalonePrintHtml = buildStandalonePrintHtml(bakedHtml, jobTitle, lastPrintRotateRoll);
+        lastPrintRotateRoll = !!rotateRoll;
+        lastStandalonePrintHtml = buildStandalonePrintHtml(title, printMount.innerHTML, lastPrintRotateRoll);
 
         try {
           if (prevPrintBlobUrl) {
@@ -2400,18 +2428,13 @@
           prevPrintBlobUrl = lastPrintBlobUrl;
           const blob = new Blob([lastStandalonePrintHtml], { type: 'text/html;charset=utf-8' });
           lastPrintBlobUrl = URL.createObjectURL(blob);
-          const openTabLink = document.getElementById('btnModalOpenTab');
-          if (openTabLink) {
-            openTabLink.href = lastPrintBlobUrl;
-          }
+          const link = document.getElementById('btnModalOpenTab');
+          if (link) link.href = lastPrintBlobUrl;
         } catch (err) {
-          console.warn('Could not create print blob URL.', err);
+          console.warn('Could not build blob URL for print sheet:', err);
         }
       }
 
-      /**
-       * Sets status feedback text inside the Print Options modal.
-       */
       function setModalFeedback(msg, isError) {
         const el = document.getElementById('printModalFeedback');
         if (!el) return;
@@ -2421,17 +2444,14 @@
           return;
         }
         el.textContent = msg;
-        el.classList.remove('hidden', 'bg-neutral-100', 'text-black', 'border-neutral-300', 'bg-black', 'text-white', 'border-black');
+        el.classList.remove('hidden', 'bg-black', 'text-white', 'border-neutral-800', 'bg-neutral-100', 'text-black', 'border-neutral-300');
         if (isError) {
-          el.classList.add('bg-black', 'text-white', 'border-black');
+          el.classList.add('bg-black', 'text-white', 'border-neutral-800');
         } else {
           el.classList.add('bg-neutral-100', 'text-black', 'border-neutral-300');
         }
       }
 
-      /**
-       * Opens the Print Options modal with summary info and fallback buttons.
-       */
       function showPrintModal(summaryText, customDesc) {
         const modal = document.getElementById('printModal');
         const summaryEl = document.getElementById('printModalSummary');
@@ -2445,9 +2465,6 @@
         }
       }
 
-      /**
-       * Closes the Print Options modal.
-       */
       function hidePrintModal() {
         const modal = document.getElementById('printModal');
         if (modal) {
@@ -2457,59 +2474,622 @@
         setModalFeedback('', false);
       }
 
-      /**
-       * Triggers window.print() and falls back to the Print Options modal if blocked by an iframe.
-       */
-      function triggerNativePrintWithFallback(summaryText) {
-        let dialogOpened = false;
-        const onBeforePrint = () => {
-          dialogOpened = true;
-          if (pendingPrintTimer) {
-            clearTimeout(pendingPrintTimer);
-            pendingPrintTimer = null;
-          }
-          window.removeEventListener('beforeprint', onBeforePrint);
-        };
-        window.addEventListener('beforeprint', onBeforePrint);
+      /* =====================================================================
+       * Exact 50mm × 25mm / 25mm × 50mm PDF Export (jsPDF + Vector Code128)
+       * ===================================================================== */
 
-        if (pendingPrintTimer) {
-          clearTimeout(pendingPrintTimer);
-          pendingPrintTimer = null;
+      const PDF_MM_TO_PX = 24;
+      const PDF_PT_TO_PX = (25.4 / 72) * PDF_MM_TO_PX;
+      const PDF_FONT_CONDENSED = '"Roboto Condensed", "Arial Narrow", "Inter", Arial, sans-serif';
+      const PDF_FONT_MONO = '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace';
+
+      async function waitForFontsReady() {
+        try {
+          if (document.fonts && document.fonts.ready) {
+            await Promise.race([
+              document.fonts.ready,
+              new Promise((resolve) => setTimeout(resolve, 1200))
+            ]);
+          }
+        } catch (err) {
+          console.warn('Font ready wait skipped:', err);
+        }
+      }
+
+      function drawFittedTextPx(ctx, rawText, cx, cy, maxW, fontSizePx, weight, family, align) {
+        const text = String(rawText == null ? '' : rawText);
+        let size = fontSizePx;
+        const minSize = Math.max(4, fontSizePx * 0.6);
+
+        ctx.font = `${weight} ${size}px ${family}`;
+        let measured = ctx.measureText(text).width;
+
+        if (measured > maxW && maxW > 0) {
+          const scaled = size * (maxW / measured);
+          size = Math.max(minSize, scaled);
+          ctx.font = `${weight} ${size}px ${family}`;
+          measured = ctx.measureText(text).width;
+        }
+
+        let output = text;
+        if (measured > maxW && maxW > 0 && output.length > 1) {
+          while (output.length > 1 && ctx.measureText(output + '…').width > maxW) {
+            output = output.slice(0, -1);
+          }
+          output = output + '…';
+        }
+
+        ctx.textAlign = align || 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#000000';
+        ctx.fillText(output, cx, cy);
+      }
+
+      function getBarcodeBarsPattern(rawVal) {
+        const safeVal = sanitizeCode128(rawVal);
+
+        if (typeof window.JsBarcode === 'function') {
+          try {
+            const holder = {};
+            window.JsBarcode(holder, safeVal, { format: 'CODE128', displayValue: false });
+            if (holder.encodings && holder.encodings.length > 0) {
+              const bits = holder.encodings.map((enc) => enc.data || '').join('');
+              if (/^[01]+$/.test(bits) && bits.indexOf('1') !== -1) {
+                return bits;
+              }
+            }
+          } catch (err) {
+            // Fall through to SVG parsing
+          }
+
+          try {
+            const ns = 'http://www.w3.org/2000/svg';
+            const svg = document.createElementNS(ns, 'svg');
+            window.JsBarcode(svg, safeVal, {
+              format: 'CODE128',
+              width: 1,
+              height: 10,
+              displayValue: false,
+              margin: 0,
+              background: '#ffffff',
+              lineColor: '#000000'
+            });
+            const group = svg.querySelector('g');
+            if (group) {
+              const rects = Array.from(group.querySelectorAll('rect'));
+              let maxX = 0;
+              const segments = rects.map((r) => {
+                const x = parseFloat(r.getAttribute('x')) || 0;
+                const w = parseFloat(r.getAttribute('width')) || 0;
+                if (x + w > maxX) maxX = x + w;
+                return { x, w };
+              }).filter((seg) => seg.w > 0);
+              if (maxX > 0 && segments.length > 0) {
+                return { segments, totalWidth: maxX };
+              }
+            }
+          } catch (err2) {
+            console.warn('JsBarcode SVG extraction fallback:', err2);
+          }
+        }
+
+        return '11010010000101100101101000110101100100110110100110101001100010110100101110001011';
+      }
+
+      function mapLabelRectToPdf(mx, my, mw, mh, rotateRoll) {
+        if (!rotateRoll) {
+          return { x: mx, y: my, w: mw, h: mh };
+        }
+        return {
+          x: 25 - my - mh,
+          y: mx,
+          w: mh,
+          h: mw
+        };
+      }
+
+      function drawVectorBarcodeInPdf(doc, barSpec, rotateRoll) {
+        const pattern = getBarcodeBarsPattern(barSpec.value);
+        let segments = [];
+        let totalModules = 0;
+
+        if (typeof pattern === 'string') {
+          totalModules = pattern.length;
+          let i = 0;
+          while (i < pattern.length) {
+            if (pattern[i] === '1') {
+              const start = i;
+              while (i < pattern.length && pattern[i] === '1') i += 1;
+              segments.push({ x: start, w: i - start });
+            } else {
+              i += 1;
+            }
+          }
+        } else if (pattern && Array.isArray(pattern.segments)) {
+          segments = pattern.segments;
+          totalModules = pattern.totalWidth;
+        }
+
+        if (!totalModules || segments.length === 0) return;
+
+        const moduleW = Math.min(barSpec.maxW / totalModules, 0.42);
+        const actualW = totalModules * moduleW;
+        const startLx = -actualW / 2;
+        const rot = barSpec.rot || 'none';
+        const cx = barSpec.cx;
+        const cy = barSpec.cy;
+        const ly = barSpec.ly;
+        const barH = barSpec.barH;
+
+        doc.setFillColor(0, 0, 0);
+        segments.forEach((seg) => {
+          const rx = startLx + seg.x * moduleW;
+          const rw = seg.w * moduleW;
+          let mx;
+          let my;
+          let mw;
+          let mh;
+
+          if (rot === 'cw') {
+            mx = cx - ly - barH;
+            my = cy + rx;
+            mw = barH;
+            mh = rw;
+          } else if (rot === 'ccw') {
+            mx = cx + ly;
+            my = cy - rx - rw;
+            mw = barH;
+            mh = rw;
+          } else {
+            mx = cx + rx;
+            my = cy + ly;
+            mw = rw;
+            mh = barH;
+          }
+
+          const mapped = mapLabelRectToPdf(mx, my, mw, mh, rotateRoll);
+          doc.rect(mapped.x, mapped.y, mapped.w, mapped.h, 'F');
+        });
+      }
+
+      function drawEmpireLabelToCanvas(ctx, item, opts) {
+        const usableW = (50 - 3.2) * PDF_MM_TO_PX;
+        const usableH = 25 - 2.2;
+        const showBc = !!(opts && opts.showEmpireBarcode);
+        const lines = [
+          {
+            text: String(item.itemName || 'ITEM NAME').toUpperCase(),
+            pt: showBc ? 5.9 : 6.7,
+            lh: showBc ? 1.08 : 1.16,
+            marginBottomMm: showBc ? 0.1 : 0.25,
+            marginTopMm: 0
+          },
+          { text: `B.NO:${String(item.batchNo || '-').toUpperCase()}`, pt: showBc ? 5.3 : 6.2, lh: showBc ? 1.06 : 1.13, marginBottomMm: 0, marginTopMm: 0 },
+          { text: `PKD.DT: ${String(item.pkdDt || '-').toUpperCase()}`, pt: showBc ? 5.3 : 6.2, lh: showBc ? 1.06 : 1.13, marginBottomMm: 0, marginTopMm: 0 },
+          { text: `BEST BEFORE: ${String(item.bestBefore || '-').toUpperCase()}`, pt: showBc ? 5.3 : 6.2, lh: showBc ? 1.06 : 1.13, marginBottomMm: 0, marginTopMm: 0 },
+          { text: `NETT.WT: ${String(item.netWt || '-').toUpperCase()}`, pt: showBc ? 5.3 : 6.2, lh: showBc ? 1.06 : 1.13, marginBottomMm: 0, marginTopMm: 0 },
+          { text: `FSSAI: ${String(item.fssai || '11223344001088').toUpperCase()}`, pt: showBc ? 5.3 : 6.2, lh: showBc ? 1.06 : 1.13, marginBottomMm: 0, marginTopMm: 0 },
+          {
+            text: String(item.companyName || 'SUMUKHAM ENTERPRISE LLP').toUpperCase(),
+            pt: showBc ? 5.0 : 5.9,
+            lh: showBc ? 1.06 : 1.13,
+            marginBottomMm: 0,
+            marginTopMm: showBc ? 0.1 : 0.2
+          }
+        ];
+
+        const bcMarginTopMm = showBc ? 0.45 : 0;
+        const bcHeightMm = showBc ? 5.2 : 0;
+        const rawTotalMm = lines.reduce((sum, l) => {
+          return sum + l.marginTopMm + (l.pt * 25.4 / 72) * l.lh + l.marginBottomMm;
+        }, bcMarginTopMm + bcHeightMm);
+        const vScale = rawTotalMm > usableH ? (usableH / rawTotalMm) : 1;
+
+        let cursorMm = 12.5 - (rawTotalMm * vScale) / 2;
+        const cxPx = 25 * PDF_MM_TO_PX;
+
+        lines.forEach((l) => {
+          cursorMm += l.marginTopMm * vScale;
+          const lineHMm = (l.pt * 25.4 / 72) * l.lh * vScale;
+          drawFittedTextPx(
+            ctx,
+            l.text,
+            cxPx,
+            (cursorMm + lineHMm / 2) * PDF_MM_TO_PX,
+            usableW,
+            l.pt * vScale * PDF_PT_TO_PX,
+            700,
+            PDF_FONT_CONDENSED,
+            'center'
+          );
+          cursorMm += lineHMm + l.marginBottomMm * vScale;
+        });
+
+        const barcodes = [];
+        if (showBc) {
+          cursorMm += bcMarginTopMm * vScale;
+          barcodes.push({
+            value: sanitizeCode128(item.barcode || item.batchNo || item.itemName || 'EMPIRE'),
+            cx: 25,
+            cy: 0,
+            ly: cursorMm,
+            maxW: 46.8 * 0.94,
+            barH: bcHeightMm * vScale,
+            rot: 'none'
+          });
+        }
+        return barcodes;
+      }
+
+      function drawSmallSlotToCanvas(ctx, item, slotIdx, opts) {
+        if (!item) return [];
+
+        const orientation = (opts && ['cw', 'ccw', 'none'].includes(opts.smallOrientation))
+          ? opts.smallOrientation
+          : 'cw';
+        const showExp = !!(opts && opts.showSmallExpDt);
+        const showMicroBc = !!(opts && opts.showSmallMicroBarcode);
+        const dense = showExp || showMicroBc;
+        const slotW = 50 / 3;
+        const cxMm = slotIdx * slotW + slotW / 2;
+        const cyMm = 12.5;
+
+        const isRotated = orientation === 'cw' || orientation === 'ccw';
+        const boxW = isRotated ? 25 : slotW;
+        const boxH = isRotated ? slotW : 25;
+        const padX = isRotated ? 1.1 : 0.6;
+        const padY = isRotated ? 0.9 : 1.0;
+        const usableW = boxW - padX * 2;
+        const usableH = boxH - padY * 2;
+
+        const basePt = isRotated ? (dense ? 5.5 : 6.4) : (dense ? 4.0 : 4.5);
+        const baseLh = isRotated ? (dense ? 1.1 : 1.16) : (dense ? 1.15 : 1.24);
+        const webPt = isRotated ? (dense ? 5.0 : 5.8) : (dense ? 3.8 : 4.2);
+        const webMarginTopMm = isRotated ? (dense ? 0.15 : 0.35) : 0.4;
+
+        const lines = [
+          { text: `B.No:${item.batchNo || '-'}`, pt: basePt, weight: 700, lh: baseLh, marginTopMm: 0 },
+          { text: `MFG.Dt: ${item.pkgDt || '-'}`, pt: basePt, weight: 700, lh: baseLh, marginTopMm: 0 }
+        ];
+        if (showExp) {
+          lines.push({ text: `EXP.Dt: ${item.expDate || '-'}`, pt: basePt, weight: 700, lh: baseLh, marginTopMm: 0 });
+        }
+        lines.push({ text: `Nett.Wt: ${item.netWt || '-'}`, pt: basePt, weight: 700, lh: baseLh, marginTopMm: 0 });
+        lines.push({ text: `MRP: ${formatMrpDisplay(item.mrp)}`, pt: basePt, weight: 700, lh: baseLh, marginTopMm: 0 });
+        lines.push({ text: item.website || 'www.frut.shop', pt: webPt, weight: 600, lh: baseLh, marginTopMm: webMarginTopMm });
+
+        const bcMarginTopMm = showMicroBc ? 0.35 : 0;
+        const bcHeightMm = showMicroBc ? 3.6 : 0;
+        const rawTotalMm = lines.reduce((sum, l) => {
+          return sum + l.marginTopMm + (l.pt * 25.4 / 72) * l.lh;
+        }, bcMarginTopMm + bcHeightMm);
+        const vScale = rawTotalMm > usableH ? (usableH / rawTotalMm) : 1;
+
+        ctx.save();
+        ctx.translate(cxMm * PDF_MM_TO_PX, cyMm * PDF_MM_TO_PX);
+        if (orientation === 'cw') {
+          ctx.rotate(Math.PI / 2);
+        } else if (orientation === 'ccw') {
+          ctx.rotate(-Math.PI / 2);
+        }
+
+        let cursorMm = -(rawTotalMm * vScale) / 2;
+        lines.forEach((l) => {
+          cursorMm += l.marginTopMm * vScale;
+          const lineHMm = (l.pt * 25.4 / 72) * l.lh * vScale;
+          drawFittedTextPx(
+            ctx,
+            l.text,
+            0,
+            (cursorMm + lineHMm / 2) * PDF_MM_TO_PX,
+            usableW * PDF_MM_TO_PX,
+            l.pt * vScale * PDF_PT_TO_PX,
+            l.weight,
+            PDF_FONT_CONDENSED,
+            'center'
+          );
+          cursorMm += lineHMm;
+        });
+
+        ctx.restore();
+
+        const barcodes = [];
+        if (showMicroBc) {
+          cursorMm += bcMarginTopMm * vScale;
+          barcodes.push({
+            value: sanitizeCode128(item.barcode || item.batchNo || 'SMALL'),
+            cx: cxMm,
+            cy: cyMm,
+            ly: cursorMm,
+            maxW: usableW * 0.94,
+            barH: bcHeightMm * vScale,
+            rot: orientation
+          });
+        }
+        return barcodes;
+      }
+
+      function drawPrintedLabelToCanvas(ctx, item) {
+        const padX = 1.9;
+        const usableW = 50 - padX * 2;
+        const bcVal = sanitizeCode128(item.barcode || item.batchNo || item.itemName || 'PRINTED');
+
+        drawFittedTextPx(
+          ctx,
+          String(item.itemName || 'ITEM NAME').toUpperCase(),
+          25 * PDF_MM_TO_PX,
+          2.7 * PDF_MM_TO_PX,
+          usableW * PDF_MM_TO_PX,
+          6.9 * PDF_PT_TO_PX,
+          700,
+          PDF_FONT_CONDENSED,
+          'center'
+        );
+
+        const metaTopMm = 4.5;
+        const metaBottomMm = 7.7;
+        const metaCenterPx = ((metaTopMm + metaBottomMm) / 2) * PDF_MM_TO_PX;
+        ctx.strokeStyle = '#d4d4d4';
+        ctx.lineWidth = Math.max(1, 0.14 * PDF_MM_TO_PX);
+        ctx.beginPath();
+        ctx.moveTo(padX * PDF_MM_TO_PX, metaTopMm * PDF_MM_TO_PX);
+        ctx.lineTo((50 - padX) * PDF_MM_TO_PX, metaTopMm * PDF_MM_TO_PX);
+        ctx.moveTo(padX * PDF_MM_TO_PX, metaBottomMm * PDF_MM_TO_PX);
+        ctx.lineTo((50 - padX) * PDF_MM_TO_PX, metaBottomMm * PDF_MM_TO_PX);
+        ctx.stroke();
+
+        const metaLeft = `B.No: ${item.batchNo || '-'}`;
+        const metaMid = `Pkg.Dt: ${item.pkgDt || '-'}`;
+        const metaRight = `Nett.Wt: ${item.netWt || '-'}`;
+        let metaSizePx = 5.2 * PDF_PT_TO_PX;
+        ctx.font = `700 ${metaSizePx}px ${PDF_FONT_CONDENSED}`;
+        const combinedW =
+          ctx.measureText(metaLeft).width +
+          ctx.measureText(metaMid).width +
+          ctx.measureText(metaRight).width +
+          2.8 * PDF_MM_TO_PX;
+        const maxMetaW = usableW * PDF_MM_TO_PX;
+        if (combinedW > maxMetaW) {
+          metaSizePx = Math.max(metaSizePx * 0.65, metaSizePx * (maxMetaW / combinedW));
+        }
+
+        ctx.font = `700 ${metaSizePx}px ${PDF_FONT_CONDENSED}`;
+        ctx.fillStyle = '#000000';
+        ctx.textBaseline = 'middle';
+        ctx.textAlign = 'left';
+        ctx.fillText(metaLeft, padX * PDF_MM_TO_PX, metaCenterPx);
+        ctx.textAlign = 'center';
+        ctx.fillText(metaMid, 25 * PDF_MM_TO_PX, metaCenterPx);
+        ctx.textAlign = 'right';
+        ctx.fillText(metaRight, (50 - padX) * PDF_MM_TO_PX, metaCenterPx);
+
+        drawFittedTextPx(
+          ctx,
+          bcVal,
+          25 * PDF_MM_TO_PX,
+          19.7 * PDF_MM_TO_PX,
+          usableW * PDF_MM_TO_PX,
+          4.5 * PDF_PT_TO_PX,
+          700,
+          PDF_FONT_MONO,
+          'center'
+        );
+
+        drawFittedTextPx(
+          ctx,
+          String(item.companyName || 'EMPIRE TRADERS').toUpperCase(),
+          25 * PDF_MM_TO_PX,
+          22.7 * PDF_MM_TO_PX,
+          usableW * PDF_MM_TO_PX,
+          5.0 * PDF_PT_TO_PX,
+          700,
+          PDF_FONT_CONDENSED,
+          'center'
+        );
+
+        return [
+          {
+            value: bcVal,
+            cx: 25,
+            cy: 0,
+            ly: 9.0,
+            maxW: usableW * 0.96,
+            barH: 9.2,
+            rot: 'none'
+          }
+        ];
+      }
+
+      function rotateCanvas90CW(srcCanvas, outCanvas) {
+        const w = srcCanvas.height;
+        const h = srcCanvas.width;
+        outCanvas.width = w;
+        outCanvas.height = h;
+        const rCtx = outCanvas.getContext('2d');
+        rCtx.fillStyle = '#ffffff';
+        rCtx.fillRect(0, 0, w, h);
+        rCtx.save();
+        rCtx.translate(w / 2, h / 2);
+        rCtx.rotate(Math.PI / 2);
+        rCtx.drawImage(srcCanvas, -srcCanvas.width / 2, -srcCanvas.height / 2);
+        rCtx.restore();
+      }
+
+      function expandItemsToPdfPages(cat, items) {
+        const list = Array.isArray(items) ? items : [];
+        const pages = [];
+
+        if (cat === 'small') {
+          const slots = [];
+          list.forEach((item) => {
+            const qty = Math.max(1, Math.min(500, parseInt(item.copies, 10) || 1));
+            for (let i = 0; i < qty; i += 1) {
+              slots.push(item);
+            }
+          });
+          for (let i = 0; i < slots.length; i += 3) {
+            pages.push([slots[i], slots[i + 1] || null, slots[i + 2] || null]);
+          }
+        } else {
+          list.forEach((item) => {
+            const qty = Math.max(1, Math.min(500, parseInt(item.copies, 10) || 1));
+            for (let i = 0; i < qty; i += 1) {
+              pages.push(item);
+            }
+          });
+        }
+        return pages;
+      }
+
+      async function exportLabelsToPdf(cat, items, settings, filename, jobTitle) {
+        const JsPdfCtor = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF;
+        if (typeof JsPdfCtor !== 'function') {
+          showToast('PDF library failed to load. Use Print HTML fallback.', true);
+          return false;
+        }
+        if (isExportingPdf) return false;
+
+        const pages = expandItemsToPdfPages(cat, items);
+        if (pages.length === 0) {
+          showToast('No labels available to export.', true);
+          return false;
+        }
+
+        const btnPrint = document.getElementById('btnPrint');
+        const btnModalPdf = document.getElementById('btnModalDownloadPdf');
+        const origPrintText = btnPrint ? btnPrint.textContent : '';
+        const origModalText = btnModalPdf ? btnModalPdf.textContent : '';
+
+        isExportingPdf = true;
+        if (btnPrint) {
+          btnPrint.disabled = true;
+          btnPrint.textContent = 'Generating PDF...';
+        }
+        if (btnModalPdf) {
+          btnModalPdf.disabled = true;
+          btnModalPdf.textContent = 'Generating PDF...';
         }
 
         try {
-          window.print();
-        } catch (err) {
-          console.warn('window.print() threw an error:', err);
-        }
+          await waitForFontsReady();
 
-        pendingPrintTimer = setTimeout(() => {
-          window.removeEventListener('beforeprint', onBeforePrint);
-          pendingPrintTimer = null;
-          if (!dialogOpened) {
-            showPrintModal(
-              summaryText,
-              'Your browser preview blocked the native print dialog. Use any option below to open or download the print-ready 50mm × 25mm sheet.'
-            );
+          const rotateRoll = !!(settings && settings.rotateRoll);
+          const pageW = rotateRoll ? 25 : 50;
+          const pageH = rotateRoll ? 50 : 25;
+          const doc = new JsPdfCtor({
+            orientation: rotateRoll ? 'portrait' : 'landscape',
+            unit: 'mm',
+            format: rotateRoll ? [25, 50] : [50, 25],
+            compress: true,
+            putOnlyUsedFonts: true
+          });
+          doc.setProperties({
+            title: jobTitle || 'Help to Print — FRUT Barcode Labels',
+            subject: `${pageW}mm × ${pageH}mm Thermal Barcode Labels`,
+            creator: 'Help to Print — FRUT'
+          });
+
+          const baseCanvas = document.createElement('canvas');
+          baseCanvas.width = 50 * PDF_MM_TO_PX;
+          baseCanvas.height = 25 * PDF_MM_TO_PX;
+          const baseCtx = baseCanvas.getContext('2d');
+          const rotCanvas = document.createElement('canvas');
+          const pageCache = new Map();
+
+          pages.forEach((payload, idx) => {
+            if (idx > 0) {
+              doc.addPage(rotateRoll ? [25, 50] : [50, 25], rotateRoll ? 'portrait' : 'landscape');
+            }
+
+            const cacheKey = cat + '|' + JSON.stringify(payload) + '|' + JSON.stringify(settings || {});
+            let cached = pageCache.get(cacheKey);
+            if (!cached) {
+              baseCtx.fillStyle = '#ffffff';
+              baseCtx.fillRect(0, 0, baseCanvas.width, baseCanvas.height);
+
+              let barcodes = [];
+              if (cat === 'empire') {
+                barcodes = drawEmpireLabelToCanvas(baseCtx, payload, settings);
+              } else if (cat === 'small') {
+                barcodes = []
+                  .concat(drawSmallSlotToCanvas(baseCtx, payload[0], 0, settings))
+                  .concat(drawSmallSlotToCanvas(baseCtx, payload[1], 1, settings))
+                  .concat(drawSmallSlotToCanvas(baseCtx, payload[2], 2, settings));
+              } else {
+                barcodes = drawPrintedLabelToCanvas(baseCtx, payload);
+              }
+
+              let dataUrl;
+              if (rotateRoll) {
+                rotateCanvas90CW(baseCanvas, rotCanvas);
+                dataUrl = rotCanvas.toDataURL('image/png');
+              } else {
+                dataUrl = baseCanvas.toDataURL('image/png');
+              }
+
+              cached = {
+                alias: `lbl_${pageCache.size}`,
+                dataUrl,
+                barcodes
+              };
+              pageCache.set(cacheKey, cached);
+            }
+
+            doc.addImage(cached.dataUrl, 'PNG', 0, 0, pageW, pageH, cached.alias, 'FAST');
+            cached.barcodes.forEach((barSpec) => {
+              drawVectorBarcodeInPdf(doc, barSpec, rotateRoll);
+            });
+          });
+
+          const outName = filename || `help-to-print-${cat}-${pageW}x${pageH}.pdf`;
+          const pdfBlob = doc.output('blob');
+          try {
+            if (prevPdfBlobUrl) {
+              URL.revokeObjectURL(prevPdfBlobUrl);
+              prevPdfBlobUrl = null;
+            }
+            prevPdfBlobUrl = lastPdfBlobUrl;
+            lastPdfBlobUrl = URL.createObjectURL(pdfBlob);
+          } catch (blobErr) {
+            console.warn('Could not track PDF blob URL:', blobErr);
           }
-        }, 650);
+
+          doc.save(outName);
+          showToast(`Exported ${pages.length} label(s) to PDF (${pageW}mm × ${pageH}mm).`, false);
+          return true;
+        } catch (err) {
+          console.error('PDF export failed:', err);
+          showToast('PDF export failed. Opening Print HTML options instead.', true);
+          return false;
+        } finally {
+          isExportingPdf = false;
+          if (btnPrint) {
+            btnPrint.disabled = false;
+            btnPrint.textContent = origPrintText;
+          }
+          if (btnModalPdf) {
+            btnModalPdf.disabled = false;
+            btnModalPdf.textContent = origModalText;
+          }
+        }
       }
 
-      /**
-       * Prints the currently active queue (or selected history job) and saves to History.
-       */
+      /* =====================================================================
+       * Print / Reprint / Load Actions
+       * ===================================================================== */
+
       function printCurrentQueue(openModalOnly) {
         if (state.activeTab === 'history') {
           const entry = (state.history || []).find((h) => h.id === selectedHistoryId);
           if (!entry) {
-            showToast('Select a saved job in History to print.', true);
+            showToast('Select a saved job in History to export PDF.', true);
             return;
           }
           if (openModalOnly) {
             const savedRotate = Boolean(entry.settings && entry.settings.rotateRoll);
             refreshPrintArtifact(
               `${CATEGORY_SCHEMAS[entry.category].label} (${entry.totalLabels} labels)`,
-              `${entry.category}-reprint-50x25.html`,
+              `${entry.category}-reprint-${savedRotate ? '25x50' : '50x25'}.html`,
               savedRotate
             );
             showPrintModal(`${CATEGORY_SCHEMAS[entry.category].label} · ${entry.totalLabels} label(s) ready`);
@@ -2522,35 +3102,39 @@
         const cat = state.activeCategory;
         const items = state.items[cat] || [];
         if (items.length === 0) {
-          showToast(`Add at least one entry to ${CATEGORY_SCHEMAS[cat].label} before printing.`, true);
+          showToast(`Add at least one entry to ${CATEGORY_SCHEMAS[cat].label} before exporting PDF.`, true);
           return;
         }
 
         renderSheetAndPrint();
         const settings = getCurrentSettingsSnapshot();
         const printLabels = expandItemsToLabels(cat, items, { ...settings, showCropBorder: false });
+        const sizeTag = settings.rotateRoll ? '25x50' : '50x25';
+        const dateStamp = new Date().toISOString().slice(0, 10);
         const summaryText = `${CATEGORY_SCHEMAS[cat].label} · ${printLabels.length} label(s) · ${settings.rotateRoll ? '25mm × 50mm (Rotated)' : '50mm × 25mm'}`;
 
         refreshPrintArtifact(
           `${CATEGORY_SCHEMAS[cat].label} (${printLabels.length} labels)`,
-          `${cat}-barcodes-50x25.html`,
+          `${cat}-barcodes-${sizeTag}.html`,
           settings.rotateRoll
         );
 
         if (openModalOnly) {
-          showPrintModal(summaryText, 'Choose how to open or save your print-ready 50mm × 25mm barcode sheet.');
+          showPrintModal(summaryText, 'Download an exact-size PDF or use the HTML options below.');
           return;
         }
 
         recordPrintHistory(cat, items, printLabels.length, settings);
         updateDynamicPageRule(settings.rotateRoll);
-        showToast(`Saved job to History (${printLabels.length} label(s)). Opening print...`, false);
-        triggerNativePrintWithFallback(summaryText);
+
+        const pdfFilename = `help-to-print-${cat}-${sizeTag}-${dateStamp}.pdf`;
+        exportLabelsToPdf(cat, items, settings, pdfFilename, summaryText).then((ok) => {
+          if (!ok) {
+            showPrintModal(summaryText, 'Direct PDF download failed. Use Open in New Tab or Download Print-Ready HTML.');
+          }
+        });
       }
 
-      /**
-       * Reprints a saved History record using its exact original items and label settings.
-       */
       function reprintHistoryEntry(entry) {
         if (!entry || !Array.isArray(entry.items) || entry.items.length === 0) {
           showToast('Saved history entry has no printable items.', true);
@@ -2576,22 +3160,25 @@
         renderBarcodesInContainer(printMount);
 
         const savedRotate = !!saved.rotateRoll;
+        const sizeTag = savedRotate ? '25x50' : '50x25';
+        const dateStamp = new Date().toISOString().slice(0, 10);
         updateDynamicPageRule(savedRotate);
 
         const summaryText = `Reprint: ${CATEGORY_SCHEMAS[entry.category].label} · ${printLabels.length} label(s)`;
         refreshPrintArtifact(
           summaryText,
-          `${entry.category}-reprint-50x25.html`,
+          `${entry.category}-reprint-${sizeTag}.html`,
           savedRotate
         );
 
-        showToast(`Reprinting ${printLabels.length} saved label(s)...`, false);
-        triggerNativePrintWithFallback(summaryText);
+        const pdfFilename = `help-to-print-${entry.category}-reprint-${sizeTag}-${dateStamp}.pdf`;
+        exportLabelsToPdf(entry.category, entry.items, saved, pdfFilename, summaryText).then((ok) => {
+          if (!ok) {
+            showPrintModal(summaryText, 'Direct PDF download failed. Use Open in New Tab or Download Print-Ready HTML.');
+          }
+        });
       }
 
-      /**
-       * Loads a saved History record back into its category queue for editing.
-       */
       function loadHistoryEntryIntoQueue(entry) {
         if (!entry || !CATEGORY_SCHEMAS[entry.category]) return;
         const cat = entry.category;
@@ -2610,9 +3197,10 @@
         showToast(`Loaded job into ${CATEGORY_SCHEMAS[cat].label} queue.`, false);
       }
 
-      /**
-       * Escapes a single CSV field following RFC 4180.
-       */
+      /* =====================================================================
+       * CSV Export / Import & Clipboard Helpers
+       * ===================================================================== */
+
       function csvEscape(value) {
         const s = String(value == null ? '' : value);
         if (/[",\r\n]/.test(s)) {
@@ -2621,9 +3209,6 @@
         return s;
       }
 
-      /**
-       * Parses a single RFC 4180 CSV line supporting quoted commas and escaped quotes.
-       */
       function parseCsvLine(line) {
         const result = [];
         let cur = '';
@@ -2655,9 +3240,6 @@
         return result;
       }
 
-      /**
-       * Exports the currently active category queue as a CSV file.
-       */
       function exportCsv() {
         const cat = state.activeCategory;
         const schema = CATEGORY_SCHEMAS[cat];
@@ -2686,9 +3268,6 @@
         }
       }
 
-      /**
-       * Imports a CSV file into the active category queue.
-       */
       function importCsvFile(file) {
         const cat = state.activeCategory;
         const schema = CATEGORY_SCHEMAS[cat];
@@ -2729,7 +3308,6 @@
                 const val = (cells[idx] != null ? cells[idx] : '').trim();
                 const fieldMeta = schema.fields.find((f) => f.key === mappedKey);
                 if (fieldMeta && fieldMeta.readOnly) {
-                  // Keep fixed locked default value
                   obj[mappedKey] = fieldMeta.defaultValue || obj[mappedKey];
                 } else if (mappedKey === 'copies') {
                   obj.copies = Math.max(1, Math.min(500, parseInt(val, 10) || 1));
@@ -2766,9 +3344,6 @@
         reader.readAsText(file);
       }
 
-      /**
-       * Copies standalone print HTML using execCommand('copy') for iframe compatibility.
-       */
       function copyPrintHtmlToClipboard() {
         if (!lastStandalonePrintHtml) {
           setModalFeedback('Generate a print sheet first.', true);
@@ -2796,11 +3371,11 @@
         }
       }
 
-      /**
-       * Binds all interactive DOM event listeners.
-       */
+      /* =====================================================================
+       * Event Listeners & Initialization
+       * ===================================================================== */
+
       function attachEvents() {
-        // Category & History tabs
         document.querySelectorAll('.cat-tab').forEach((btn) => {
           btn.addEventListener('click', () => {
             const tab = btn.getAttribute('data-category');
@@ -2815,18 +3390,15 @@
           });
         });
 
-        // New Blank form reset
         document.getElementById('btnNewBlank').addEventListener('click', () => {
           renderForm(null);
           renderQueue();
           renderLivePreview();
         });
 
-        // Barcode & Copies live preview update
         document.getElementById('fieldBarcode').addEventListener('input', renderLivePreview);
         document.getElementById('fieldCopies').addEventListener('input', renderLivePreview);
 
-        // Save / Update queue item
         document.getElementById('labelForm').addEventListener('submit', (e) => {
           e.preventDefault();
           const cat = state.activeCategory;
@@ -2869,7 +3441,6 @@
           renderSheetAndPrint();
         });
 
-        // Auto-Pack 3s helper for Small Barcodes
         document.getElementById('btnAutoPackSmall').addEventListener('click', () => {
           const list = state.items.small || [];
           if (list.length === 0) {
@@ -2892,7 +3463,6 @@
           showToast(`Added ${addCount} slot(s) to last entry → ${newTotal / 3} full 3-in-1 labels.`, false);
         });
 
-        // Two-click Clear Category confirmation
         document.getElementById('btnClearCategory').addEventListener('click', () => {
           const cat = state.activeCategory;
           if (!state.items[cat] || state.items[cat].length === 0) {
@@ -2918,7 +3488,6 @@
           }
         });
 
-        // Two-click Clear History confirmation
         document.getElementById('btnClearHistory').addEventListener('click', () => {
           if (!state.history || state.history.length === 0) {
             showToast('Print history is already empty.', false);
@@ -2942,7 +3511,6 @@
           }
         });
 
-        // History search & category filter
         document.getElementById('historySearch').addEventListener('input', () => {
           renderHistoryList();
           renderHistoryPreview();
@@ -2956,7 +3524,6 @@
           if (entry) reprintHistoryEntry(entry);
         });
 
-        // Screen border & Roll 90° Rotation toggles
         document.getElementById('toggleCropBorder').addEventListener('change', (e) => {
           state.showCropBorder = e.target.checked;
           saveState();
@@ -2970,7 +3537,6 @@
           saveState();
         });
 
-        // Small & Empire display option toggles
         document.getElementById('toggleSmallExpDt').addEventListener('change', (e) => {
           state.showSmallExpDt = e.target.checked;
           saveState();
@@ -2999,7 +3565,6 @@
           renderSheetAndPrint();
         });
 
-        // Preview zoom controls
         document.querySelectorAll('.zoom-btn').forEach((btn) => {
           btn.addEventListener('click', () => {
             const z = Number(btn.getAttribute('data-zoom'));
@@ -3011,7 +3576,6 @@
           });
         });
 
-        // Header toolbar buttons
         document.getElementById('btnLoadSamples').addEventListener('click', () => {
           const defaults = getDefaultState();
           state.items = defaults.items;
@@ -3040,16 +3604,47 @@
           printCurrentQueue(false);
         });
 
-        // Print modal actions
         document.getElementById('btnPrintModalClose').addEventListener('click', hidePrintModal);
         document.getElementById('btnPrintModalCloseFooter').addEventListener('click', hidePrintModal);
         document.getElementById('printModal').addEventListener('click', (e) => {
-          if (e.target === e.currentTarget) hidePrintModal();
+          if (e.target && e.target.id === 'printModal') {
+            hidePrintModal();
+          }
+        });
+
+        document.getElementById('btnModalDownloadPdf').addEventListener('click', () => {
+          if (state.activeTab === 'history') {
+            const entry = (state.history || []).find((h) => h.id === selectedHistoryId);
+            if (!entry) {
+              setModalFeedback('Select a saved job in History first.', true);
+              return;
+            }
+            const saved = entry.settings || {};
+            const sizeTag = saved.rotateRoll ? '25x50' : '50x25';
+            const pdfName = `help-to-print-${entry.category}-reprint-${sizeTag}.pdf`;
+            exportLabelsToPdf(entry.category, entry.items, saved, pdfName, `Reprint ${CATEGORY_SCHEMAS[entry.category].label}`).then((ok) => {
+              setModalFeedback(ok ? `Downloaded ${pdfName}.` : 'Could not export PDF.', !ok);
+            });
+            return;
+          }
+
+          const cat = state.activeCategory;
+          const items = state.items[cat] || [];
+          if (items.length === 0) {
+            setModalFeedback('Add at least one label entry first.', true);
+            return;
+          }
+          const settings = getCurrentSettingsSnapshot();
+          const sizeTag = settings.rotateRoll ? '25x50' : '50x25';
+          const pdfName = `help-to-print-${cat}-${sizeTag}.pdf`;
+          exportLabelsToPdf(cat, items, settings, pdfName, CATEGORY_SCHEMAS[cat].label).then((ok) => {
+            setModalFeedback(ok ? `Downloaded ${pdfName}.` : 'Could not export PDF.', !ok);
+          });
         });
 
         document.getElementById('btnModalDownloadHtml').addEventListener('click', () => {
           if (!lastStandalonePrintHtml) {
-            setModalFeedback('No print sheet available to download.', true);
+            setModalFeedback('Generate a print sheet first.', true);
             return;
           }
           try {
@@ -3062,10 +3657,88 @@
             a.click();
             document.body.removeChild(a);
             setTimeout(() => URL.revokeObjectURL(url), 1000);
-            setModalFeedback(`Downloaded ${a.download}. Open it directly to print.`, false);
+            setModalFeedback(`Downloaded ${a.download}.`, false);
           } catch (err) {
-            console.error('Download HTML failed:', err);
-            setModalFeedback('Download failed — try Copy Print HTML instead.', true);
+            console.error('HTML download failed:', err);
+            setModalFeedback('Could not download HTML file.', true);
+          }
+        });
+
+        document.getElementById('btnLockApp').addEventListener('click', () => {
+          if (firebaseAuth && currentUser) {
+            firebaseAuth.signOut().then(() => {
+              showToast('Signed out.', false);
+            }).catch((err) => {
+              showToast(err.message || 'Could not sign out.', true);
+            });
+          } else {
+            showPinGate(true);
+          }
+        });
+
+        document.getElementById('btnToggleChangePin').addEventListener('click', () => {
+          setPinChangeMode(authMode === 'signup' ? 'signin' : 'signup');
+        });
+
+        document.getElementById('btnResetPassword').addEventListener('click', () => {
+          const email = (document.getElementById('authEmailInput').value || '').trim();
+          if (!email) {
+            setPinError('Enter your email address first to reset your password.');
+            return;
+          }
+          if (!firebaseAuth) {
+            setPinError('Configure FIREBASE_CONFIG first to enable password resets.');
+            return;
+          }
+          firebaseAuth.sendPasswordResetEmail(email)
+            .then(() => {
+              setPinError('');
+              showToast(`Password reset email sent to ${email}.`, false);
+            })
+            .catch((err) => {
+              setPinError(err.message || 'Could not send reset email.');
+            });
+        });
+
+        document.getElementById('pinGateForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const email = (document.getElementById('authEmailInput').value || '').trim();
+          const password = (document.getElementById('pinInput').value || '').trim();
+
+          if (!firebaseAuth) {
+            setPinError('Firebase Auth is not configured. Add your FIREBASE_CONFIG keys in index.html.');
+            return;
+          }
+          if (!email || !password) {
+            setPinError('Please enter both email and password.');
+            return;
+          }
+
+          if (authMode === 'signup') {
+            const confirmPw = (document.getElementById('newPinInput').value || '').trim();
+            if (password.length < 6) {
+              setPinError('Password must be at least 6 characters.');
+              return;
+            }
+            if (password !== confirmPw) {
+              setPinError('Passwords do not match.');
+              return;
+            }
+            firebaseAuth.createUserWithEmailAndPassword(email, password)
+              .then(() => {
+                showToast('Account created and signed in.', false);
+              })
+              .catch((err) => {
+                setPinError(err.message || 'Could not create account.');
+              });
+          } else {
+            firebaseAuth.signInWithEmailAndPassword(email, password)
+              .then(() => {
+                showToast('Signed in.', false);
+              })
+              .catch((err) => {
+                setPinError(err.message || 'Invalid email or password.');
+              });
           }
         });
 
@@ -3080,12 +3753,10 @@
           }
         });
 
-        // Restore active roll rotation after any print completes (including History reprints)
         window.addEventListener('afterprint', () => {
           updateDynamicPageRule(state.rotateRoll);
         });
 
-        // Close modal with Escape key
         document.addEventListener('keydown', (e) => {
           if (e.key === 'Escape') {
             const modal = document.getElementById('printModal');
@@ -3096,13 +3767,12 @@
         });
       }
 
-      /**
-       * Initializes app state, event handlers, and initial render.
-       */
       function init() {
         try {
           attachEvents();
           renderAll(null);
+          showPinGate(true);
+          initFirebaseAuth();
         } catch (err) {
           console.error('Initialization error:', err);
           showToast('Error initializing app. Check console for details.', true);
