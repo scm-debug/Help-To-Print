@@ -86,11 +86,11 @@
       box-shadow: 0 2px 10px rgba(0, 0, 0, 0.14);
     }
 
-    /* Empire 7-line centered bold uppercase thermal text block */
+    /* Empire 7-line centered bold uppercase thermal text block (sized to fill 50mm x 25mm) */
     .empire-label-inner {
       width: 100%;
       height: 100%;
-      padding: 1.1mm 1.6mm;
+      padding: 0.7mm 1.0mm;
       box-sizing: border-box;
       display: flex;
       flex-direction: column;
@@ -108,48 +108,48 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      line-height: 1.13;
+      line-height: 1.04;
       letter-spacing: 0.01em;
     }
     .empire-line-title {
-      font-size: 6.7pt;
-      line-height: 1.16;
-      margin-bottom: 0.25mm;
-      letter-spacing: 0.015em;
+      font-size: 9.7pt;
+      line-height: 1.04;
+      margin-bottom: 0.12mm;
+      letter-spacing: 0.01em;
     }
     .empire-line-meta {
-      font-size: 6.2pt;
+      font-size: 8.8pt;
     }
     .empire-line-company {
-      font-size: 5.9pt;
-      margin-top: 0.2mm;
-      letter-spacing: 0.02em;
+      font-size: 8.4pt;
+      margin-top: 0.1mm;
+      letter-spacing: 0.015em;
     }
     .empire-compact .empire-line-title {
-      font-size: 5.9pt;
-      line-height: 1.08;
-      margin-bottom: 0.1mm;
+      font-size: 7.4pt;
+      line-height: 1.04;
+      margin-bottom: 0.06mm;
     }
     .empire-compact .empire-line-meta {
-      font-size: 5.3pt;
-      line-height: 1.06;
+      font-size: 6.6pt;
+      line-height: 1.04;
     }
     .empire-compact .empire-line-company {
-      font-size: 5pt;
-      line-height: 1.06;
-      margin-top: 0.1mm;
+      font-size: 6.2pt;
+      line-height: 1.04;
+      margin-top: 0.06mm;
     }
     .empire-barcode-wrap {
       width: 100%;
-      margin-top: 0.45mm;
+      margin-top: 0.35mm;
       display: flex;
       justify-content: center;
       align-items: center;
       overflow: hidden;
     }
     .empire-barcode-wrap svg {
-      max-width: 94%;
-      height: 5.2mm;
+      max-width: 96%;
+      height: 5.4mm;
       display: block;
     }
 
@@ -194,7 +194,7 @@
     .small-slot-rot-none .small-slot-content {
       width: 16.6666mm;
       height: 25mm;
-      padding: 1mm 0.6mm;
+      padding: 0.7mm 0.45mm;
     }
     /* Sideways orientation (90 deg CW / -90 deg CCW): full 25mm x 16.66mm landscape box */
     .small-slot-rot-cw .small-slot-content {
@@ -204,7 +204,7 @@
       top: 50%;
       left: 50%;
       transform: translate(-50%, -50%) rotate(90deg);
-      padding: 0.9mm 1.1mm;
+      padding: 0.55mm 0.7mm;
     }
     .small-slot-rot-ccw .small-slot-content {
       width: 25mm;
@@ -213,7 +213,7 @@
       top: 50%;
       left: 50%;
       transform: translate(-50%, -50%) rotate(-90deg);
-      padding: 0.9mm 1.1mm;
+      padding: 0.55mm 0.7mm;
     }
     .small-slot-line {
       width: 100%;
@@ -221,56 +221,87 @@
       overflow: hidden;
       text-overflow: ellipsis;
       font-weight: 700;
-      line-height: 1.16;
+      line-height: 1.03;
       letter-spacing: -0.01em;
     }
-    /* Font scaling for sideways 25mm x 16.66mm slots */
+    /* Font scaling for sideways 25mm x 16.66mm slots (5 lines without EXP.Dt) */
     .small-slot-rot-cw .small-slot-line,
     .small-slot-rot-ccw .small-slot-line {
-      font-size: 6.4pt;
+      font-size: 8.3pt;
+      line-height: 1.03;
     }
     .small-slot-rot-cw .small-slot-web,
     .small-slot-rot-ccw .small-slot-web {
-      font-size: 5.8pt;
+      font-size: 7.3pt;
+      line-height: 1.15;
       font-weight: 600;
-      margin-top: 0.35mm;
-      letter-spacing: 0.01em;
+      margin-top: 0.05mm;
+      letter-spacing: 0;
     }
+    /* 6 lines with EXP.Dt enabled (no micro barcode) */
     .small-slot-rot-cw .small-slot-dense .small-slot-line,
     .small-slot-rot-ccw .small-slot-dense .small-slot-line {
-      font-size: 5.5pt;
-      line-height: 1.1;
+      font-size: 7.0pt;
+      line-height: 1.03;
     }
     .small-slot-rot-cw .small-slot-dense .small-slot-web,
     .small-slot-rot-ccw .small-slot-dense .small-slot-web {
-      font-size: 5pt;
-      margin-top: 0.15mm;
+      font-size: 6.2pt;
+      line-height: 1.15;
+      margin-top: 0.05mm;
+    }
+    /* Compact mode when micro barcode strip is enabled */
+    .small-slot-rot-cw .small-slot-bc .small-slot-line,
+    .small-slot-rot-ccw .small-slot-bc .small-slot-line {
+      font-size: 5.6pt;
+      line-height: 1.02;
+    }
+    .small-slot-rot-cw .small-slot-bc .small-slot-web,
+    .small-slot-rot-ccw .small-slot-bc .small-slot-web {
+      font-size: 4.9pt;
+      line-height: 1.12;
+      margin-top: 0.05mm;
     }
     /* Font scaling for upright 16.66mm x 25mm slots */
     .small-slot-rot-none .small-slot-line {
-      font-size: 4.5pt;
-      line-height: 1.24;
+      font-size: 5.5pt;
+      line-height: 1.18;
     }
     .small-slot-rot-none .small-slot-web {
-      font-size: 4.2pt;
+      font-size: 5.0pt;
+      line-height: 1.24;
       font-weight: 600;
-      margin-top: 0.4mm;
+      margin-top: 0.25mm;
     }
     .small-slot-rot-none .small-slot-dense .small-slot-line {
-      font-size: 4pt;
-      line-height: 1.15;
+      font-size: 5.1pt;
+      line-height: 1.14;
+    }
+    .small-slot-rot-none .small-slot-dense .small-slot-web {
+      font-size: 4.6pt;
+      line-height: 1.2;
+      margin-top: 0.2mm;
+    }
+    .small-slot-rot-none .small-slot-bc .small-slot-line {
+      font-size: 4.6pt;
+      line-height: 1.1;
+    }
+    .small-slot-rot-none .small-slot-bc .small-slot-web {
+      font-size: 4.2pt;
+      line-height: 1.16;
+      margin-top: 0.15mm;
     }
     .small-micro-barcode {
       width: 100%;
-      margin-top: 0.35mm;
+      margin-top: 0.25mm;
       display: flex;
       justify-content: center;
       align-items: center;
       overflow: hidden;
     }
     .small-micro-barcode svg {
-      max-width: 94%;
-      height: 3.6mm;
+      max-width: 96%;
+      height: 3.3mm;
       display: block;
     }
     .small-slot-empty-text {
@@ -285,7 +316,7 @@
     .printed-label-inner {
       width: 100%;
       height: 100%;
-      padding: 1.2mm 1.9mm 1mm 1.9mm;
+      padding: 0.7mm 1.2mm 0.6mm 1.2mm;
       box-sizing: border-box;
       display: flex;
       flex-direction: column;
@@ -298,10 +329,10 @@
     }
     .printed-title {
       width: 100%;
-      font-size: 6.9pt;
+      font-size: 8.2pt;
       font-weight: 700;
       text-transform: uppercase;
-      line-height: 1.1;
+      line-height: 1.05;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -309,16 +340,16 @@
     .printed-meta-row {
       width: 100%;
       display: flex;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
       justify-content: space-between;
       align-items: center;
-      gap: 0.5mm 1.2mm;
-      font-size: 5.2pt;
+      gap: 0.4mm 0.9mm;
+      font-size: 6.4pt;
       font-weight: 700;
-      line-height: 1.1;
+      line-height: 1.08;
       border-top: 0.4px solid #d4d4d4;
       border-bottom: 0.4px solid #d4d4d4;
-      padding: 0.45mm 0;
+      padding: 0.4mm 0;
     }
     .printed-barcode-wrap {
       width: 100%;
@@ -329,16 +360,16 @@
       align-items: center;
       overflow: hidden;
       min-height: 0;
-      padding: 0.25mm 0;
+      padding: 0.2mm 0;
     }
     .printed-barcode-wrap svg {
       max-width: 96%;
-      height: 8.8mm;
+      height: 9.6mm;
       display: block;
     }
     .printed-barcode-text {
       font-family: 'JetBrains Mono', ui-monospace, monospace;
-      font-size: 4.5pt;
+      font-size: 5.3pt;
       font-weight: 700;
       line-height: 1;
       margin-top: 0.2mm;
@@ -346,14 +377,14 @@
     }
     .printed-company {
       width: 100%;
-      font-size: 5pt;
+      font-size: 6.2pt;
       font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.03em;
+      letter-spacing: 0.025em;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      line-height: 1.1;
+      line-height: 1.05;
     }
 
     /* Deterministic CSS fallback bar pattern when JsBarcode CDN is unavailable */
@@ -772,7 +803,7 @@
           <!-- Small Barcodes Sample Display Toggles -->
           <div id="smallBarcodeOptions" class="hidden flex flex-wrap items-center gap-3 pt-1.5 px-2.5 py-2 rounded-lg bg-neutral-100 border border-neutral-200">
             <label class="inline-flex items-center gap-1.5 text-[11px] font-medium text-neutral-800 cursor-pointer">
-              <input id="toggleSmallExpDt" type="checkbox" class="rounded border-neutral-400 text-black accent-black focus:ring-black" />
+              <input id="toggleSmallExpDt" type="checkbox" checked class="rounded border-neutral-400 text-black accent-black focus:ring-black" />
               Show EXP.Dt
             </label>
             <label class="inline-flex items-center gap-1.5 text-[11px] font-medium text-neutral-800 cursor-pointer">
@@ -1186,7 +1217,8 @@
           showCropBorder: true,
           rotateRoll: false,
           previewZoom: 1.5,
-          showSmallExpDt: false,
+          showSmallExpDt: true,
+          smallExpDtDefaultOn: true,
           showSmallMicroBarcode: false,
           smallOrientation: 'cw',
           showEmpireBarcode: false,
@@ -1254,7 +1286,10 @@
             showCropBorder: typeof parsed.showCropBorder === 'boolean' ? parsed.showCropBorder : true,
             rotateRoll: typeof parsed.rotateRoll === 'boolean' ? parsed.rotateRoll : false,
             previewZoom: [1, 1.5, 2].includes(Number(parsed.previewZoom)) ? Number(parsed.previewZoom) : 1.5,
-            showSmallExpDt: typeof parsed.showSmallExpDt === 'boolean' ? parsed.showSmallExpDt : false,
+            showSmallExpDt: parsed.smallExpDtDefaultOn === true
+              ? (typeof parsed.showSmallExpDt === 'boolean' ? parsed.showSmallExpDt : true)
+              : true,
+            smallExpDtDefaultOn: true,
             showSmallMicroBarcode: typeof parsed.showSmallMicroBarcode === 'boolean' ? parsed.showSmallMicroBarcode : false,
             smallOrientation: ['cw', 'ccw', 'none'].includes(parsed.smallOrientation) ? parsed.smallOrientation : 'cw',
             showEmpireBarcode: typeof parsed.showEmpireBarcode === 'boolean' ? parsed.showEmpireBarcode : false,
@@ -1620,12 +1655,12 @@
 
         const showExp = !!o.showSmallExpDt;
         const showMicroBc = !!o.showSmallMicroBarcode;
-        const denseClass = (showExp || showMicroBc) ? 'small-slot-dense' : '';
+        const densityClass = showMicroBc ? 'small-slot-bc' : (showExp ? 'small-slot-dense' : '');
         const bcVal = sanitizeCode128(item.barcode || item.batchNo || 'SMALL');
 
         return `
           <div class="${slotClasses}">
-            <div class="small-slot-content ${denseClass}">
+            <div class="small-slot-content ${densityClass}">
               <div class="small-slot-line">B.No:${escapeHtml(item.batchNo || '-')}</div>
               <div class="small-slot-line">MFG.Dt: ${escapeHtml(item.pkgDt || '-')}</div>
               ${showExp ? `<div class="small-slot-line">EXP.Dt: ${escapeHtml(item.expDate || '-')}</div>` : ''}
@@ -2013,12 +2048,12 @@
         const cat = state.activeCategory;
         const formVals = readFormValues();
         const schema = CATEGORY_SCHEMAS[cat];
-        const sampleDefaults = {};
-        schema.fields.forEach((f) => {
-          sampleDefaults[f.key] = f.defaultValue || f.placeholder || '';
-        });
-
-        const hasInput = schema.fields.some((f) => !f.readOnly && formVals[f.key]);
+        // Ignore default dropdown values (such as Net Wt) so a blank form previews the first saved/sample label cleanly
+        const hasInput = Boolean(
+          formVals.id ||
+          formVals.barcode ||
+          schema.fields.some((f) => !f.readOnly && !Array.isArray(f.options) && formVals[f.key])
+        );
         const previewItem = hasInput ? formVals : (state.items[cat][0] || sampleDefaults);
 
         const opts = {
@@ -2358,40 +2393,45 @@
     .sheet { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 16px; }
     .label-50x25 { width: 50mm; height: 25mm; min-width: 50mm; min-height: 25mm; max-width: 50mm; max-height: 25mm; background: #fff; color: #000; overflow: hidden; position: relative; page-break-inside: avoid; break-inside: avoid; }
     .label-50x25-inner { width: 50mm; height: 25mm; overflow: hidden; position: relative; }
-    .empire-label-inner { width: 100%; height: 100%; padding: 1.1mm 1.6mm; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; text-transform: uppercase; font-weight: 700; }
-    .empire-line { width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.13; letter-spacing: 0.01em; }
-    .empire-line-title { font-size: 6.7pt; line-height: 1.16; margin-bottom: 0.25mm; }
-    .empire-line-meta { font-size: 6.2pt; }
-    .empire-line-company { font-size: 5.9pt; margin-top: 0.2mm; }
-    .empire-compact .empire-line-title { font-size: 5.9pt; line-height: 1.08; margin-bottom: 0.1mm; }
-    .empire-compact .empire-line-meta { font-size: 5.3pt; line-height: 1.06; }
-    .empire-compact .empire-line-company { font-size: 5pt; line-height: 1.06; margin-top: 0.1mm; }
-    .empire-barcode-wrap { width: 100%; margin-top: 0.45mm; display: flex; justify-content: center; align-items: center; overflow: hidden; }
-    .empire-barcode-wrap svg { max-width: 94%; height: 5.2mm; display: block; }
+    .empire-label-inner { width: 100%; height: 100%; padding: 0.7mm 1.0mm; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; text-transform: uppercase; font-weight: 700; }
+    .empire-line { width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.04; letter-spacing: 0.01em; }
+    .empire-line-title { font-size: 9.7pt; line-height: 1.04; margin-bottom: 0.12mm; letter-spacing: 0.01em; }
+    .empire-line-meta { font-size: 8.8pt; }
+    .empire-line-company { font-size: 8.4pt; margin-top: 0.1mm; letter-spacing: 0.015em; }
+    .empire-compact .empire-line-title { font-size: 7.4pt; line-height: 1.04; margin-bottom: 0.06mm; }
+    .empire-compact .empire-line-meta { font-size: 6.6pt; line-height: 1.04; }
+    .empire-compact .empire-line-company { font-size: 6.2pt; line-height: 1.04; margin-top: 0.06mm; }
+    .empire-barcode-wrap { width: 100%; margin-top: 0.35mm; display: flex; justify-content: center; align-items: center; overflow: hidden; }
+    .empire-barcode-wrap svg { max-width: 96%; height: 5.4mm; display: block; }
     .small-label-grid { width: 50mm; height: 25mm; display: flex; flex-direction: row; overflow: hidden; }
     .small-slot { width: 16.6666mm; min-width: 16.6666mm; max-width: 16.6666mm; height: 25mm; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; }
     .small-slot-content { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; overflow: hidden; color: #000; }
-    .small-slot-rot-none .small-slot-content { width: 16.6666mm; height: 25mm; padding: 1mm 0.6mm; }
-    .small-slot-rot-cw .small-slot-content { width: 25mm; height: 16.6666mm; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(90deg); padding: 0.9mm 1.1mm; }
-    .small-slot-rot-ccw .small-slot-content { width: 25mm; height: 16.6666mm; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(-90deg); padding: 0.9mm 1.1mm; }
-    .small-slot-line { width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 700; line-height: 1.16; }
-    .small-slot-rot-cw .small-slot-line, .small-slot-rot-ccw .small-slot-line { font-size: 6.4pt; }
-    .small-slot-rot-cw .small-slot-web, .small-slot-rot-ccw .small-slot-web { font-size: 5.8pt; font-weight: 600; margin-top: 0.35mm; }
-    .small-slot-rot-cw .small-slot-dense .small-slot-line, .small-slot-rot-ccw .small-slot-dense .small-slot-line { font-size: 5.5pt; line-height: 1.1; }
-    .small-slot-rot-cw .small-slot-dense .small-slot-web, .small-slot-rot-ccw .small-slot-dense .small-slot-web { font-size: 5pt; margin-top: 0.15mm; }
-    .small-slot-rot-none .small-slot-line { font-size: 4.5pt; line-height: 1.24; }
-    .small-slot-rot-none .small-slot-web { font-size: 4.2pt; font-weight: 600; margin-top: 0.4mm; }
-    .small-slot-rot-none .small-slot-dense .small-slot-line { font-size: 4pt; line-height: 1.15; }
-    .small-micro-barcode { width: 100%; margin-top: 0.35mm; display: flex; justify-content: center; }
-    .small-micro-barcode svg { max-width: 94%; height: 3.6mm; display: block; }
+    .small-slot-rot-none .small-slot-content { width: 16.6666mm; height: 25mm; padding: 0.7mm 0.45mm; }
+    .small-slot-rot-cw .small-slot-content { width: 25mm; height: 16.6666mm; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(90deg); padding: 0.55mm 0.7mm; }
+    .small-slot-rot-ccw .small-slot-content { width: 25mm; height: 16.6666mm; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(-90deg); padding: 0.55mm 0.7mm; }
+    .small-slot-line { width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 700; line-height: 1.03; letter-spacing: -0.01em; }
+    .small-slot-rot-cw .small-slot-line, .small-slot-rot-ccw .small-slot-line { font-size: 8.3pt; line-height: 1.03; }
+    .small-slot-rot-cw .small-slot-web, .small-slot-rot-ccw .small-slot-web { font-size: 7.3pt; line-height: 1.15; font-weight: 600; margin-top: 0.05mm; letter-spacing: 0; }
+    .small-slot-rot-cw .small-slot-dense .small-slot-line, .small-slot-rot-ccw .small-slot-dense .small-slot-line { font-size: 7.0pt; line-height: 1.03; }
+    .small-slot-rot-cw .small-slot-dense .small-slot-web, .small-slot-rot-ccw .small-slot-dense .small-slot-web { font-size: 6.2pt; line-height: 1.15; margin-top: 0.05mm; }
+    .small-slot-rot-cw .small-slot-bc .small-slot-line, .small-slot-rot-ccw .small-slot-bc .small-slot-line { font-size: 5.6pt; line-height: 1.02; }
+    .small-slot-rot-cw .small-slot-bc .small-slot-web, .small-slot-rot-ccw .small-slot-bc .small-slot-web { font-size: 4.9pt; line-height: 1.12; margin-top: 0.05mm; }
+    .small-slot-rot-none .small-slot-line { font-size: 5.5pt; line-height: 1.18; }
+    .small-slot-rot-none .small-slot-web { font-size: 5.0pt; line-height: 1.24; font-weight: 600; margin-top: 0.25mm; }
+    .small-slot-rot-none .small-slot-dense .small-slot-line { font-size: 5.1pt; line-height: 1.14; }
+    .small-slot-rot-none .small-slot-dense .small-slot-web { font-size: 4.6pt; line-height: 1.2; margin-top: 0.2mm; }
+    .small-slot-rot-none .small-slot-bc .small-slot-line { font-size: 4.6pt; line-height: 1.1; }
+    .small-slot-rot-none .small-slot-bc .small-slot-web { font-size: 4.2pt; line-height: 1.16; margin-top: 0.15mm; }
+    .small-micro-barcode { width: 100%; margin-top: 0.25mm; display: flex; justify-content: center; }
+    .small-micro-barcode svg { max-width: 96%; height: 3.3mm; display: block; }
     .small-slot-empty-text { display: none; }
-    .printed-label-inner { width: 100%; height: 100%; padding: 1.2mm 1.9mm 1mm 1.9mm; display: flex; flex-direction: column; justify-content: space-between; align-items: center; text-align: center; }
-    .printed-title { width: 100%; font-size: 6.9pt; font-weight: 700; text-transform: uppercase; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .printed-meta-row { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 0.5mm 1.2mm; font-size: 5.2pt; font-weight: 700; border-top: 0.4px solid #d4d4d4; border-bottom: 0.4px solid #d4d4d4; padding: 0.45mm 0; }
-    .printed-barcode-wrap { width: 100%; flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; overflow: hidden; min-height: 0; padding: 0.25mm 0; }
-    .printed-barcode-wrap svg { max-width: 96%; height: 8.8mm; display: block; }
-    .printed-barcode-text { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 4.5pt; font-weight: 700; margin-top: 0.2mm; letter-spacing: 0.04em; }
-    .printed-company { width: 100%; font-size: 5pt; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .printed-label-inner { width: 100%; height: 100%; padding: 0.7mm 1.2mm 0.6mm 1.2mm; display: flex; flex-direction: column; justify-content: space-between; align-items: center; text-align: center; }
+    .printed-title { width: 100%; font-size: 8.2pt; font-weight: 700; text-transform: uppercase; line-height: 1.05; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .printed-meta-row { width: 100%; display: flex; flex-wrap: nowrap; justify-content: space-between; align-items: center; gap: 0.4mm 0.9mm; font-size: 6.4pt; font-weight: 700; line-height: 1.08; border-top: 0.4px solid #d4d4d4; border-bottom: 0.4px solid #d4d4d4; padding: 0.4mm 0; }
+    .printed-barcode-wrap { width: 100%; flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; overflow: hidden; min-height: 0; padding: 0.2mm 0; }
+    .printed-barcode-wrap svg { max-width: 96%; height: 9.6mm; display: block; }
+    .printed-barcode-text { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 5.3pt; font-weight: 700; margin-top: 0.2mm; letter-spacing: 0.04em; }
+    .printed-company { width: 100%; font-size: 6.2pt; font-weight: 700; text-transform: uppercase; letter-spacing: 0.025em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.05; }
     .fallback-bars { height: 100%; width: 92%; margin: 0 auto; background-image: repeating-linear-gradient(to right, #000 0px, #000 1.2px, #fff 1.2px, #fff 2.1px, #000 2.1px, #000 2.8px, #fff 2.8px, #fff 4.1px, #000 4.1px, #000 6px, #fff 6px, #fff 7px); min-height: 3.4mm; }
     @media print {
       html, body { background: #fff !important; width: ${rotateRoll ? '25mm' : '50mm'}; }
@@ -2653,33 +2693,34 @@
       }
 
       function drawEmpireLabelToCanvas(ctx, item, opts) {
-        const usableW = (50 - 3.2) * PDF_MM_TO_PX;
-        const usableH = 25 - 2.2;
+        // Tightened margins (1.0mm horizontal, 0.7mm vertical) so 7 lines fill the 50mm x 25mm sticker
+        const usableW = (50 - 2.0) * PDF_MM_TO_PX;
+        const usableH = 25 - 1.4;
         const showBc = !!(opts && opts.showEmpireBarcode);
         const lines = [
           {
             text: String(item.itemName || 'ITEM NAME').toUpperCase(),
-            pt: showBc ? 5.9 : 6.7,
-            lh: showBc ? 1.08 : 1.16,
-            marginBottomMm: showBc ? 0.1 : 0.25,
+            pt: showBc ? 7.4 : 9.7,
+            lh: 1.04,
+            marginBottomMm: showBc ? 0.06 : 0.12,
             marginTopMm: 0
           },
-          { text: `B.NO:${String(item.batchNo || '-').toUpperCase()}`, pt: showBc ? 5.3 : 6.2, lh: showBc ? 1.06 : 1.13, marginBottomMm: 0, marginTopMm: 0 },
-          { text: `PKD.DT: ${String(item.pkdDt || '-').toUpperCase()}`, pt: showBc ? 5.3 : 6.2, lh: showBc ? 1.06 : 1.13, marginBottomMm: 0, marginTopMm: 0 },
-          { text: `BEST BEFORE: ${String(item.bestBefore || '-').toUpperCase()}`, pt: showBc ? 5.3 : 6.2, lh: showBc ? 1.06 : 1.13, marginBottomMm: 0, marginTopMm: 0 },
-          { text: `NETT.WT: ${String(item.netWt || '-').toUpperCase()}`, pt: showBc ? 5.3 : 6.2, lh: showBc ? 1.06 : 1.13, marginBottomMm: 0, marginTopMm: 0 },
-          { text: `FSSAI: ${String(item.fssai || '11223344001088').toUpperCase()}`, pt: showBc ? 5.3 : 6.2, lh: showBc ? 1.06 : 1.13, marginBottomMm: 0, marginTopMm: 0 },
+          { text: `B.NO:${String(item.batchNo || '-').toUpperCase()}`, pt: showBc ? 6.6 : 8.8, lh: 1.04, marginBottomMm: 0, marginTopMm: 0 },
+          { text: `PKD.DT: ${String(item.pkdDt || '-').toUpperCase()}`, pt: showBc ? 6.6 : 8.8, lh: 1.04, marginBottomMm: 0, marginTopMm: 0 },
+          { text: `BEST BEFORE: ${String(item.bestBefore || '-').toUpperCase()}`, pt: showBc ? 6.6 : 8.8, lh: 1.04, marginBottomMm: 0, marginTopMm: 0 },
+          { text: `NETT.WT: ${String(item.netWt || '-').toUpperCase()}`, pt: showBc ? 6.6 : 8.8, lh: 1.04, marginBottomMm: 0, marginTopMm: 0 },
+          { text: `FSSAI: ${String(item.fssai || '11223344001088').toUpperCase()}`, pt: showBc ? 6.6 : 8.8, lh: 1.04, marginBottomMm: 0, marginTopMm: 0 },
           {
             text: String(item.companyName || 'SUMUKHAM ENTERPRISE LLP').toUpperCase(),
-            pt: showBc ? 5.0 : 5.9,
-            lh: showBc ? 1.06 : 1.13,
+            pt: showBc ? 6.2 : 8.4,
+            lh: 1.04,
             marginBottomMm: 0,
-            marginTopMm: showBc ? 0.1 : 0.2
+            marginTopMm: showBc ? 0.06 : 0.1
           }
         ];
 
-        const bcMarginTopMm = showBc ? 0.45 : 0;
-        const bcHeightMm = showBc ? 5.2 : 0;
+        const bcMarginTopMm = showBc ? 0.35 : 0;
+        const bcHeightMm = showBc ? 5.4 : 0;
         const rawTotalMm = lines.reduce((sum, l) => {
           return sum + l.marginTopMm + (l.pt * 25.4 / 72) * l.lh + l.marginBottomMm;
         }, bcMarginTopMm + bcHeightMm);
@@ -2713,7 +2754,7 @@
             cx: 25,
             cy: 0,
             ly: cursorMm,
-            maxW: 46.8 * 0.94,
+            maxW: 48.0 * 0.96,
             barH: bcHeightMm * vScale,
             rot: 'none'
           });
@@ -2729,7 +2770,6 @@
           : 'cw';
         const showExp = !!(opts && opts.showSmallExpDt);
         const showMicroBc = !!(opts && opts.showSmallMicroBarcode);
-        const dense = showExp || showMicroBc;
         const slotW = 50 / 3;
         const cxMm = slotIdx * slotW + slotW / 2;
         const cyMm = 12.5;
@@ -2737,15 +2777,58 @@
         const isRotated = orientation === 'cw' || orientation === 'ccw';
         const boxW = isRotated ? 25 : slotW;
         const boxH = isRotated ? slotW : 25;
-        const padX = isRotated ? 1.1 : 0.6;
-        const padY = isRotated ? 0.9 : 1.0;
+        const padX = isRotated ? 0.7 : 0.45;
+        const padY = isRotated ? 0.55 : 0.7;
         const usableW = boxW - padX * 2;
         const usableH = boxH - padY * 2;
 
-        const basePt = isRotated ? (dense ? 5.5 : 6.4) : (dense ? 4.0 : 4.5);
-        const baseLh = isRotated ? (dense ? 1.1 : 1.16) : (dense ? 1.15 : 1.24);
-        const webPt = isRotated ? (dense ? 5.0 : 5.8) : (dense ? 3.8 : 4.2);
-        const webMarginTopMm = isRotated ? (dense ? 0.15 : 0.35) : 0.4;
+        // Distinct font tiers for 5 lines (no EXP.Dt), 6 lines (with EXP.Dt), and micro-barcode mode
+        let basePt;
+        let baseLh;
+        let webPt;
+        let webLh;
+        let webMarginTopMm;
+        if (isRotated) {
+          if (showMicroBc) {
+            basePt = 5.6;
+            baseLh = 1.02;
+            webPt = 4.9;
+            webLh = 1.12;
+            webMarginTopMm = 0.05;
+          } else if (showExp) {
+            basePt = 7.0;
+            baseLh = 1.03;
+            webPt = 6.2;
+            webLh = 1.15;
+            webMarginTopMm = 0.05;
+          } else {
+            basePt = 8.3;
+            baseLh = 1.03;
+            webPt = 7.3;
+            webLh = 1.15;
+            webMarginTopMm = 0.05;
+          }
+        } else {
+          if (showMicroBc) {
+            basePt = 4.6;
+            baseLh = 1.1;
+            webPt = 4.2;
+            webLh = 1.16;
+            webMarginTopMm = 0.15;
+          } else if (showExp) {
+            basePt = 5.1;
+            baseLh = 1.14;
+            webPt = 4.6;
+            webLh = 1.2;
+            webMarginTopMm = 0.2;
+          } else {
+            basePt = 5.5;
+            baseLh = 1.18;
+            webPt = 5.0;
+            webLh = 1.24;
+            webMarginTopMm = 0.25;
+          }
+        }
 
         const lines = [
           { text: `B.No:${item.batchNo || '-'}`, pt: basePt, weight: 700, lh: baseLh, marginTopMm: 0 },
@@ -2756,10 +2839,10 @@
         }
         lines.push({ text: `Nett.Wt: ${item.netWt || '-'}`, pt: basePt, weight: 700, lh: baseLh, marginTopMm: 0 });
         lines.push({ text: `MRP: ${formatMrpDisplay(item.mrp)}`, pt: basePt, weight: 700, lh: baseLh, marginTopMm: 0 });
-        lines.push({ text: item.website || 'www.frut.shop', pt: webPt, weight: 600, lh: baseLh, marginTopMm: webMarginTopMm });
+        lines.push({ text: item.website || 'www.frut.shop', pt: webPt, weight: 600, lh: webLh, marginTopMm: webMarginTopMm });
 
-        const bcMarginTopMm = showMicroBc ? 0.35 : 0;
-        const bcHeightMm = showMicroBc ? 3.6 : 0;
+        const bcMarginTopMm = showMicroBc ? 0.25 : 0;
+        const bcHeightMm = showMicroBc ? (isRotated ? 3.3 : 3.5) : 0;
         const rawTotalMm = lines.reduce((sum, l) => {
           return sum + l.marginTopMm + (l.pt * 25.4 / 72) * l.lh;
         }, bcMarginTopMm + bcHeightMm);
@@ -2801,7 +2884,7 @@
             cx: cxMm,
             cy: cyMm,
             ly: cursorMm,
-            maxW: usableW * 0.94,
+            maxW: usableW * 0.96,
             barH: bcHeightMm * vScale,
             rot: orientation
           });
@@ -2810,7 +2893,7 @@
       }
 
       function drawPrintedLabelToCanvas(ctx, item) {
-        const padX = 1.9;
+        const padX = 1.2;
         const usableW = 50 - padX * 2;
         const bcVal = sanitizeCode128(item.barcode || item.batchNo || item.itemName || 'PRINTED');
 
@@ -2818,16 +2901,16 @@
           ctx,
           String(item.itemName || 'ITEM NAME').toUpperCase(),
           25 * PDF_MM_TO_PX,
-          2.7 * PDF_MM_TO_PX,
+          2.3 * PDF_MM_TO_PX,
           usableW * PDF_MM_TO_PX,
-          6.9 * PDF_PT_TO_PX,
+          8.2 * PDF_PT_TO_PX,
           700,
           PDF_FONT_CONDENSED,
           'center'
         );
 
-        const metaTopMm = 4.5;
-        const metaBottomMm = 7.7;
+        const metaTopMm = 4.2;
+        const metaBottomMm = 7.6;
         const metaCenterPx = ((metaTopMm + metaBottomMm) / 2) * PDF_MM_TO_PX;
         ctx.strokeStyle = '#d4d4d4';
         ctx.lineWidth = Math.max(1, 0.14 * PDF_MM_TO_PX);
@@ -2841,13 +2924,13 @@
         const metaLeft = `B.No: ${item.batchNo || '-'}`;
         const metaMid = `Pkg.Dt: ${item.pkgDt || '-'}`;
         const metaRight = `Nett.Wt: ${item.netWt || '-'}`;
-        let metaSizePx = 5.2 * PDF_PT_TO_PX;
+        let metaSizePx = 6.4 * PDF_PT_TO_PX;
         ctx.font = `700 ${metaSizePx}px ${PDF_FONT_CONDENSED}`;
         const combinedW =
           ctx.measureText(metaLeft).width +
           ctx.measureText(metaMid).width +
           ctx.measureText(metaRight).width +
-          2.8 * PDF_MM_TO_PX;
+          2.4 * PDF_MM_TO_PX;
         const maxMetaW = usableW * PDF_MM_TO_PX;
         if (combinedW > maxMetaW) {
           metaSizePx = Math.max(metaSizePx * 0.65, metaSizePx * (maxMetaW / combinedW));
@@ -2867,9 +2950,9 @@
           ctx,
           bcVal,
           25 * PDF_MM_TO_PX,
-          19.7 * PDF_MM_TO_PX,
+          19.6 * PDF_MM_TO_PX,
           usableW * PDF_MM_TO_PX,
-          4.5 * PDF_PT_TO_PX,
+          5.3 * PDF_PT_TO_PX,
           700,
           PDF_FONT_MONO,
           'center'
@@ -2881,7 +2964,7 @@
           25 * PDF_MM_TO_PX,
           22.7 * PDF_MM_TO_PX,
           usableW * PDF_MM_TO_PX,
-          5.0 * PDF_PT_TO_PX,
+          6.2 * PDF_PT_TO_PX,
           700,
           PDF_FONT_CONDENSED,
           'center'
@@ -2892,9 +2975,9 @@
             value: bcVal,
             cx: 25,
             cy: 0,
-            ly: 9.0,
+            ly: 8.4,
             maxW: usableW * 0.96,
-            barH: 9.2,
+            barH: 9.8,
             rot: 'none'
           }
         ];
